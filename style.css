@@ -1855,3 +1855,88 @@ input:focus,select:focus,textarea:focus { border-color:#c8c5bd !important; }
   .site-header .logo-brand .logo-wordmark { font-size:25px; }
   .site-header .logo-brand .brand-emblem { width:27px; height:27px; }
 }
+
+
+/* Mobile fit: keep the full StrDust mark visible and prevent right-edge clipping */
+@media (max-width:700px) {
+  .header-inner {
+    box-sizing:border-box;
+    width:100%;
+    max-width:100%;
+    padding-left:12px !important;
+    padding-right:10px !important;
+  }
+  .site-header .logo-brand {
+    margin-left:0 !important;
+    overflow:visible;
+    flex-shrink:0;
+  }
+  .site-header .logo-brand .logo-wordmark {
+    white-space:nowrap;
+  }
+  .announcement-inner {
+    box-sizing:border-box;
+    width:100%;
+    max-width:100%;
+    min-height:0;
+    padding:7px 12px;
+    gap:0;
+    justify-content:center;
+  }
+  .announcement-inner > span {
+    display:block !important;
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    text-align:center;
+    white-space:normal;
+    overflow-wrap:normal;
+    line-height:1.45;
+    font-size:clamp(10px,2.45vw,13px);
+  }
+  .announcement-inner > span i {
+    display:inline;
+    margin:0 4px;
+  }
+  .bestseller-banner,
+  .bs-track {
+    box-sizing:border-box;
+    width:100%;
+    max-width:100%;
+    overflow:hidden;
+  }
+  .bs-item {
+    box-sizing:border-box;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    padding:6px 8px !important;
+    gap:clamp(5px,1.3vw,9px) !important;
+    justify-content:center;
+    overflow:hidden;
+  }
+  .bs-item .bs-tag {
+    flex:0 1 auto;
+    min-width:0;
+    margin-right:0;
+    font-size:clamp(7px,1.7vw,9px) !important;
+    letter-spacing:.1em;
+    white-space:nowrap;
+  }
+  .bs-item img {
+    flex:0 0 36px;
+    width:36px !important;
+    height:36px !important;
+  }
+  .bs-item .bs-name {
+    display:block;
+    flex:0 1 auto;
+    min-width:0;
+    width:auto;
+    max-width:calc(100vw - 174px) !important;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font-size:clamp(10px,2.2vw,12px);
+  }
+}
