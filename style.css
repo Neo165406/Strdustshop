@@ -1940,3 +1940,17 @@ input:focus,select:focus,textarea:focus { border-color:#c8c5bd !important; }
     font-size:clamp(10px,2.2vw,12px);
   }
 }
+
+
+/* Make the StrDust wordmark clearly readable on narrow screens.
+   The existing circular S emblem asset and its dimensions are intentionally unchanged. */
+@media (max-width:860px) {
+  .site-header .logo-brand .logo-wordmark {
+    font-size:32px !important;
+  }
+}
+@media (max-width:420px) {
+  .site-header .logo-brand .logo-wordmark {
+    font-size:31px !important;
+  }
+}
