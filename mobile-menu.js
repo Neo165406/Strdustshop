@@ -36,7 +36,7 @@
       menu.setAttribute("aria-hidden", "true");
       menu.innerHTML = `
         <div class="mm-top">
-          <span class="mm-logo"><span class="logo-wordmark"><span class="logo-str">Str</span><span class="logo-dust">Dust</span></span></span>
+          <span class="mm-logo"><span class="logo-wordmark" aria-label="StrDust"><span class="logo-str">Str</span><span class="logo-dust">Dust</span></span><img class="brand-emblem" src="/strdust-logo.svg" alt="" aria-hidden="true" width="32" height="32"></span>
           <button class="mm-close" type="button" aria-label="Close menu">✕</button>
         </div>
         <nav class="mm-list"></nav>
