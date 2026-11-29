@@ -154,6 +154,7 @@ module.exports = async (req, res) => {
       // so crawlers know not to index this URL. Client JS still renders
       // the "not found" UI for human visitors.
       res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader("X-Robots-Tag", "noindex, follow");
       res.status(404).send(html);
       return;
     }
