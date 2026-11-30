@@ -162,7 +162,11 @@ module.exports = async (req, res) => {
     const catLabel = CATEGORY_LABELS[p.category] || p.category || "";
     const slug = slugify(p.name);
     const pageUrl = `${SITE_URL}/product/${p.id}${slug ? "/" + encodeURIComponent(slug) : ""}`;
-    const image = (p.images && p.images[0]) ? p.images[0] : `${SITE_URL}/og-image.jpg`;
+    const productImages = Array.isArray(p.images)
+      ? p.images.filter((src) => typeof src === "string" && /^https?:\\/\\//i.test(src))
+      : [];
+    // Keep the store fallback for social previews, never as a Product image.
+    const image = productImages[0] || `${SITE_URL}/og-image.jpg`;
 
     const title = `${p.name} Price in Bangladesh | StrDust`;
     const sourceDesc = p.description
@@ -180,7 +184,7 @@ module.exports = async (req, res) => {
       "@type": "Product",
       name: p.name,
       description: desc,
-      image: (p.images && p.images.length) ? p.images : [image],
+      image: productImages.length ? productImages : undefined,
       sku: p.id,
       category: catLabel,
       offers: {
