@@ -22,8 +22,8 @@
 - No product records, prices, stock, categories, customer/order data, checkout, payment, credentials, Firebase rules or business policies were changed.
 
 ### Validation and deployment
-- Static source assertions passed: social fallback retained; Product schema references only the filtered catalogue image list; generic fallback no longer enters Product JSON-LD; product URL generation unchanged.
-- No project test script is declared in the root `package.json` (it only declares `firebase-admin`); no build/test command is claimed.
+- Source review caught and corrected an over-escaped URL-validation regex before merge. Follow-up assertions confirm the regex is the valid HTTP(S) pattern, the social fallback remains, Product schema references only the filtered catalogue image list, and product URL generation is unchanged.
+- No JavaScript runtime/build test has been run; no project test script is declared in the root `package.json` (it only declares `firebase-admin`); no build/test command is claimed.
 - Live HTTP and rendered JSON-LD checks have not yet been run from this environment.
 - PR and deployment status to be recorded after CI and merge checks.
 
