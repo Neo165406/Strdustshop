@@ -15,8 +15,8 @@
 ### Pull request and verification
 - PR: https://github.com/Neo165406/Strdustshop/pull/18
 - Branch: `seo/search-functionality-and-product-schema-image-2026-12-04`
-- Latest commit: `bc7efcd8cea67ba1bdc1a6d8c92cab5e8d3f4fc2`
-- Vercel preview status: success.
+- Application-change commit: `bc7efcd8cea67ba1bdc1a6d8c92cab5e8d3f4fc2` (Vercel success).
+- Documentation commit: `deecbeb59a55beccceb0d8072eac78c4f61275cd` (Vercel status pending at last check).
 - GitHub Actions workflow runs: none returned.
 - Review submissions: none at time of check.
 - Inline review threads: none at time of check.
