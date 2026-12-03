@@ -40,6 +40,11 @@
 </script>
 <link rel="stylesheet" href="style.css?v=20261129-logo-size">
 <link rel="stylesheet" href="shop-editorial.css?v=20261127">
+<style>
+  .shop-search{display:flex;gap:8px;max-width:480px;margin:0 0 18px}
+  .shop-search input{flex:1;min-width:0;padding:12px 14px;border:1px solid var(--border,#d1d5db);border-radius:8px;background:var(--surface,#fff);color:inherit;font:inherit}
+  @media(max-width:480px){.shop-search{max-width:none}.shop-search button{white-space:nowrap}}
+</style>
 </head>
 <body class="shop-page">
 
@@ -74,6 +79,11 @@
   <h1 style="margin:6px 0 10px;font-size:clamp(24px,3.4vw,32px);" id="pageTitle">সব প্রোডাক্ট</h1>
   <p id="pageIntro" style="max-width:62ch;color:var(--gray-light,#6b7280);font-size:14.5px;line-height:1.6;margin:0 0 24px;"></p>
 
+  <form class="shop-search" id="shopSearchForm" role="search">
+    <input id="shopSearchInput" type="search" name="q" placeholder="Search products / পণ্য খুঁজুন" aria-label="Search products">
+    <button class="btn btn-aqua" type="submit">Search</button>
+  </form>
+
   <div class="filter-bar" id="filterBar">
     <button class="chip" data-cat="" data-bn="সব" data-en="All">সব</button>
     <div class="filter-right">
@@ -107,6 +117,10 @@
   const params = new URLSearchParams(location.search);
   let activeCategory = window.__STRDUST_CATEGORY__ || params.get("category") || "";
   let activeSort = params.get("sort") || "new";
+  let activeQuery = (params.get("q") || "").trim();
+  const searchForm = document.getElementById("shopSearchForm");
+  const searchInput = document.getElementById("shopSearchInput");
+  searchInput.value = activeQuery;
 
   const filterBar = document.getElementById("filterBar");
   CATEGORIES.filter(cat => cat.id !== "gadget").forEach(cat => {
@@ -190,12 +204,25 @@
       ? "No products in this category yet — add some from the admin panel."
       : "এই ক্যাটাগরিতে এখনো প্রোডাক্ট যোগ হয়নি — অ্যাডমিন প্যানেল থেকে যোগ করুন।";
     try {
-      const items = await fetchProducts({ category: activeCategory || null, sort: activeSort, max: 100 });
-      renderGrid(grid, items, emptyMsg);
+      const items = await fetchProducts({ category: activeCategory || null, sort: activeSort, max: 100, query: activeQuery });
+      const noMatchMsg = currentLang() === "en" ? "Try another product name or keyword." : "অন্য পণ্যের নাম বা শব্দ দিয়ে আবার খুঁজুন।";
+      renderGrid(grid, items, activeQuery ? noMatchMsg : emptyMsg);
     } catch (e) {
       renderGrid(grid, []);
     }
   }
+
+  searchForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    activeQuery = searchInput.value.trim();
+    const url = new URL(location.href);
+    if (activeQuery) url.searchParams.set("q", activeQuery);
+    else url.searchParams.delete("q");
+    if (activeCategory) url.searchParams.set("category", activeCategory);
+    else url.searchParams.delete("category");
+    history.pushState({}, "", url);
+    loadShop();
+  });
 
   filterBar.addEventListener("click", (e) => {
     const chip = e.target.closest(".chip");
@@ -210,6 +237,20 @@
 
   sortSelect.addEventListener("change", () => {
     activeSort = sortSelect.value;
+    const url = new URL(location.href);
+    url.searchParams.set("sort", activeSort);
+    history.pushState({}, "", url);
+    loadShop();
+  });
+
+  window.addEventListener("popstate", () => {
+    const currentParams = new URLSearchParams(location.search);
+    activeCategory = window.__STRDUST_CATEGORY__ || currentParams.get("category") || "";
+    activeSort = currentParams.get("sort") || "new";
+    activeQuery = (currentParams.get("q") || "").trim();
+    searchInput.value = activeQuery;
+    sortSelect.value = activeSort;
+    setActiveChip();
     loadShop();
   });
 
