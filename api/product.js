@@ -180,7 +180,7 @@ module.exports = async (req, res) => {
       "@type": "Product",
       name: p.name,
       description: desc,
-      image: (p.images && p.images.length) ? p.images : [image],
+      ...(Array.isArray(p.images) && p.images.length ? { image: p.images } : {}),
       sku: p.id,
       category: catLabel,
       offers: {
