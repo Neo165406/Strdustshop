@@ -45,3 +45,13 @@
 - Overlapping PRs #16 and #17 closed as superseded; no separate duplicate merge was performed.
 - Vercel status for the merge commit: pending at last check. Do not describe the changes as live until deployment status succeeds.
 - Live production HTTP checks remain unavailable due DNS resolution failures in this execution environment.
+
+
+## 4 December 2026 — Mobile category navigation
+
+- Verified the mobile menu used unsupported `tag=men`, `tag=women` and `tag=sale` query parameters. No gender/audience field or tag-filter implementation exists in the repository.
+- Replaced the inert submenu controls with direct links to the configured category routes: `/category/tshirt`, `/category/pant`, `/category/watch`, `/category/perfume`, `/category/jewelry`, and `/category/footwear`.
+- Removed unsupported gender-specific perfume links and the unsupported SALE filter rather than pretending those filters work.
+- Static assertions passed for all route keys, the Vercel category rewrite, absence of unsupported tag parameters and compatibility with the shared mobile-menu click/close behavior.
+- PR #19 merged by squash as `7bf058034e32765d01b4deaadd369aff227617e4`.
+- Vercel preview for PR #19 was successful before merge. The deployment status for the merge commit is pending at the latest check; verify before describing this navigation fix as live.
