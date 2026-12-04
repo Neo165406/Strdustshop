@@ -164,7 +164,7 @@ module.exports = async (req, res) => {
     const slug = slugify(p.name);
     const pageUrl = `${SITE_URL}/product/${p.id}${slug ? "/" + encodeURIComponent(slug) : ""}`;
     const productImages = Array.isArray(p.images)
-      ? p.images.filter((src) => typeof src === "string" && /^https?:\\/\\//i.test(src))
+      ? p.images.filter((src) => typeof src === "string" && /^https?:\/\//i.test(src))
       : [];
     const image = productImages[0] || `${SITE_URL}/og-image.jpg`;
 
