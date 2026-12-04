@@ -27,3 +27,14 @@
 - PR #16 remains separate; its Vercel status was successful, but required-review/branch-protection policy was not positively verified. Do not merge without that confirmation.
 - Gender-based menu filters remain unimplemented because the actual product gender field and semantics have not been verified. The malformed perfume submenu destinations therefore remain unchanged rather than sending visitors to misleading filtered results.
 - Recheck the live search experience and structured data when production DNS/browser access is available.
+
+
+## 4 December 2026 — Consolidated remaining SEO fixes
+
+- Consolidated the safe metadata, indexability and product-image fixes previously tracked in PRs #16 and #17 into PR #18 so search functionality and metadata remain consistent in one review.
+- `api/product.js`: missing product IDs now return 404 with `X-Robots-Tag: noindex, follow`; Product JSON-LD includes only absolute HTTP(S) catalogue image URLs. The generic Open Graph image remains only as a social-preview fallback.
+- `index.html`: removed the unverified 1–3 day Dhaka delivery promise from OnlineStore structured data. The SearchAction declaration remains because the shop page now implements the `q` search parameter.
+- `shop.html`: removed unsupported originality/delivery claims and unrelated footwear/fragrance keywords from the generic shop metadata while retaining the search form and query filtering.
+- `track-order.html`: changed robots to `noindex, follow`; the customer utility and URL remain available.
+- PRs #16 and #17 are duplicate/overlapping source branches; keep them open only until the consolidated PR #18 is verified and accepted. Do not merge overlapping PRs independently.
+- The new commits are awaiting Vercel preview checks. Live DNS/browser checks are still unavailable from this environment. No production merge has been performed.
