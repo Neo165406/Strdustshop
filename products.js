@@ -84,11 +84,26 @@ function productKeywords(p) {
   return [p.name, ...en.slice(0, 4), ...bn.slice(0, 2), "StrDust"];
 }
 
-async function fetchProducts({ category = null, sort = "new", max = 60 } = {}) {
+async function fetchProducts({ category = null, sort = "new", max = 60, query = "" } = {}) {
   let ref = db.collection("products");
   if (category) ref = ref.where("category", "==", category);
   const snap = await ref.get();
   let items = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+  const normalizedQuery = String(query || "").trim().toLocaleLowerCase();
+  if (normalizedQuery) {
+    items = items.filter(product => {
+      const categoryInfo = categoryById(product.category);
+      const searchableText = [
+        product.name,
+        product.description,
+        product.category,
+        categoryInfo?.label,
+        categoryInfo?.bn
+      ].filter(Boolean).join(" ").toLocaleLowerCase();
+      return searchableText.includes(normalizedQuery);
+    });
+  }
 
   if (sort === "price-low") items.sort((a, b) => a.price - b.price);
   else if (sort === "price-high") items.sort((a, b) => b.price - a.price);
