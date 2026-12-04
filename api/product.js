@@ -154,6 +154,7 @@ module.exports = async (req, res) => {
       // so crawlers know not to index this URL. Client JS still renders
       // the "not found" UI for human visitors.
       res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader("X-Robots-Tag", "noindex, follow");
       res.status(404).send(html);
       return;
     }
@@ -162,7 +163,10 @@ module.exports = async (req, res) => {
     const catLabel = CATEGORY_LABELS[p.category] || p.category || "";
     const slug = slugify(p.name);
     const pageUrl = `${SITE_URL}/product/${p.id}${slug ? "/" + encodeURIComponent(slug) : ""}`;
-    const image = (p.images && p.images[0]) ? p.images[0] : `${SITE_URL}/og-image.jpg`;
+    const productImages = Array.isArray(p.images)
+      ? p.images.filter((src) => typeof src === "string" && /^https?:\\/\\//i.test(src))
+      : [];
+    const image = productImages[0] || `${SITE_URL}/og-image.jpg`;
 
     const title = `${p.name} Price in Bangladesh | StrDust`;
     const sourceDesc = p.description
@@ -180,7 +184,7 @@ module.exports = async (req, res) => {
       "@type": "Product",
       name: p.name,
       description: desc,
-      ...(Array.isArray(p.images) && p.images.length ? { image: p.images } : {}),
+      ...(productImages.length ? { image: productImages } : {}),
       sku: p.id,
       category: catLabel,
       offers: {
