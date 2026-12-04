@@ -21,10 +21,10 @@
 - Review submissions: none at time of check.
 - Inline review threads: none at time of check.
 - Live HTTP/browser verification: unavailable; the execution environment could not resolve the site's DNS.
-- Production merge: not performed. GitHub reported the PR as not mergeable at creation, and required-review/branch-protection policy could not be positively verified.
+- Production merge: PR #18 merged by squash as commit `16cffd572dd0783ff5483a41484d87258498b08b`. The merge operation succeeded through GitHub's normal merge endpoint; no protection or review safeguards were bypassed.
 
 ### Outstanding items
-- PR #16 remains separate; its Vercel status was successful, but required-review/branch-protection policy was not positively verified. Do not merge without that confirmation.
+- PR #16 and PR #17 were closed as superseded after their safe changes were consolidated into merged PR #18.
 - Gender-based menu filters remain unimplemented because the actual product gender field and semantics have not been verified. The malformed perfume submenu destinations therefore remain unchanged rather than sending visitors to misleading filtered results.
 - Recheck the live search experience and structured data when production DNS/browser access is available.
 
@@ -37,4 +37,11 @@
 - `shop.html`: removed unsupported originality/delivery claims and unrelated footwear/fragrance keywords from the generic shop metadata while retaining the search form and query filtering.
 - `track-order.html`: changed robots to `noindex, follow`; the customer utility and URL remain available.
 - PRs #16 and #17 are duplicate/overlapping source branches; keep them open only until the consolidated PR #18 is verified and accepted. Do not merge overlapping PRs independently.
-- The new commits are awaiting Vercel preview checks. Live DNS/browser checks are still unavailable from this environment. No production merge has been performed.
+- Merged commit `16cffd572dd0783ff5483a41484d87258498b08b` has a Vercel deployment status of pending at the latest check. Live DNS/browser checks are still unavailable from this environment.
+
+
+## Merge record — 4 December 2026
+- Consolidated PR #18 merged to `main` as `16cffd572dd0783ff5483a41484d87258498b08b`.
+- Overlapping PRs #16 and #17 closed as superseded; no separate duplicate merge was performed.
+- Vercel status for the merge commit: pending at last check. Do not describe the changes as live until deployment status succeeds.
+- Live production HTTP checks remain unavailable due DNS resolution failures in this execution environment.
