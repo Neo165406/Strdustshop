@@ -14,6 +14,7 @@ const CATEGORY_LABELS = {
   watch: "ঘড়ি",
   jewelry: "জুয়েলারি",
   footwear: "জুতা",
+  trimmer: "ট্রিমার",
 };
 
 // Target keyword research, per category — mirrors CATEGORY_KEYWORDS in
@@ -42,6 +43,10 @@ const CATEGORY_KEYWORDS = {
   jewelry: {
     en: ["jewelry online bd", "imitation jewelry bangladesh"],
     bn: ["জুয়েলারি কিনুন অনলাইনে"]
+  },
+  trimmer: {
+    en: ["buy trimmer online bangladesh", "beard trimmer price in bangladesh", "mens hair trimmer BD"],
+    bn: ["ট্রিমার কিনুন অনলাইনে", "দাড়ি কাটার ট্রিমারের দাম বাংলাদেশ"]
   },
   footwear: {
     en: ["tassel loafers for men BD", "mens loafer shoes price in bangladesh", "genuine leather tassel loafers BD", "formal and casual loafers for men BD", "handcrafted leather loafers bangladesh", "best stylish loafers for mens online BD", "chelsea boots BD", "mens chelsea boots price in bangladesh", "black leather chelsea boots for men BD", "premium handcrafted chelsea boots BD", "suede chelsea boots online bangladesh", "best winter chelsea boots for men"],
