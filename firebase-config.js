@@ -29,7 +29,8 @@ const CATEGORIES = [
   { id: "pant",     label: "Pants",     bn: "প্যান্ট",    icon: "👖" },
   { id: "watch",    label: "Watches",   bn: "ঘড়ি",      icon: "⌚" },
   { id: "jewelry",  label: "Jewelry",   bn: "জুয়েলারি",  icon: "💎" },
-  { id: "footwear", label: "Footwear",  bn: "জুতা",      icon: "👞" }
+  { id: "footwear", label: "Footwear",  bn: "জুতা",      icon: "👞" },
+  { id: "trimmer",  label: "Trimmer",   bn: "ট্রিমার",   icon: "🪒" }
 ];
 
 function categoryById(id) {
