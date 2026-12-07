@@ -61,6 +61,7 @@
       <a href="/category/watch" data-bn="ঘড়ি" data-en="Watches">ঘড়ি</a>
       <a href="/category/jewelry" data-bn="জুয়েলারি" data-en="Jewelry">জুয়েলারি</a>
       <a href="/category/footwear" data-bn="জুতা" data-en="Footwear">জুতা</a>
+      <a href="/category/trimmer" data-bn="ট্রিমার" data-en="Trimmer">ট্রিমার</a>
       <a href="track-order.html" data-bn="অর্ডার ট্র্যাক" data-en="Track Order">অর্ডার ট্র্যাক</a>
     </nav>
     <div class="header-actions">
@@ -110,9 +111,9 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-<script src="firebase-config.js"></script>
+<script src="firebase-config.js?v=20261207-trimmer"></script>
 <script src="cart.js"></script>
-<script src="products.js"></script>
+<script src="products.js?v=20261207-trimmer"></script>
 <script>
   const params = new URLSearchParams(location.search);
   let activeCategory = window.__STRDUST_CATEGORY__ || params.get("category") || "";
@@ -148,6 +149,7 @@
     watch: { bn: "StrDust-এর ঘড়ি ক্যাটাগরির পণ্যগুলো এক জায়গায় দেখুন। প্রতিটি পণ্যের পৃষ্ঠায় বিস্তারিত তথ্য ও বর্তমান দাম পাবেন।", en: "Browse the watches listed at StrDust. Each product page provides its details and current price." },
     jewelry: { bn: "StrDust-এর জুয়েলারি ক্যাটাগরির পণ্যগুলো এক জায়গায় দেখুন। প্রতিটি পণ্যের পৃষ্ঠায় বিস্তারিত তথ্য ও বর্তমান দাম পাবেন।", en: "Browse the jewelry listed at StrDust. Each product page provides its details and current price." },
     footwear: { bn: "StrDust-এর জুতা ক্যাটাগরির পণ্যগুলো এক জায়গায় দেখুন। প্রতিটি পণ্যের পৃষ্ঠায় বিস্তারিত তথ্য ও বর্তমান দাম পাবেন।", en: "Browse the footwear listed at StrDust. Each product page provides its details and current price." },
+    trimmer: { bn: "StrDust-এর ট্রিমার ক্যাটাগরির পণ্যগুলো এক জায়গায় দেখুন। প্রতিটি পণ্যের পৃষ্ঠায় বিস্তারিত তথ্য ও বর্তমান দাম পাবেন।", en: "Browse the trimmers listed at StrDust. Each product page provides its details and current price." },
     "": { bn: "StrDust-এর সব ক্যাটাগরির পণ্য এক জায়গায় দেখুন। পণ্যের বিবরণ ও দাম দেখে আপনার পছন্দের পণ্য বেছে নিন।", en: "Browse products across StrDust categories and compare product details and prices." }
   };
 

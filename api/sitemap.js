@@ -75,7 +75,7 @@ module.exports = async (req, res) => {
       return urlEntry(loc, "weekly", "0.8");
     });
 
-    const categoryIds = ["tshirt", "gadget", "perfume", "pant", "watch", "jewelry", "footwear"];
+    const categoryIds = ["tshirt", "gadget", "perfume", "pant", "watch", "jewelry", "footwear", "trimmer"];
     const availableCategories = new Set(snapshot.docs.map((doc) => String((doc.data() || {}).category || "").trim().toLowerCase()).filter(Boolean));
     const categoryEntries = categoryIds
       .filter((category) => availableCategories.has(category))
