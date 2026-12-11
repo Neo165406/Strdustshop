@@ -177,7 +177,7 @@ module.exports = async (req, res) => {
     const sourceDesc = p.description
       ? String(p.description).replace(/\s+/g, " ").trim()
       : `${p.name} কিনুন StrDust থেকে।`;
-    const hasPrice = p.price !== undefined && p.price !== null && p.price !== "" && Number.isFinite(Number(p.price));
+    const hasPrice = p.price !== undefined && p.price !== null && p.price !== "" && Number.isFinite(Number(p.price)) && Number(p.price) >= 0;
     const priceText = hasPrice ? formatTaka(p.price) : "";
     const purchaseDetails = hasPrice
       ? `দাম ${priceText}। বাংলাদেশে ক্যাশ অন ডেলিভারি সুবিধা।`
@@ -197,13 +197,15 @@ module.exports = async (req, res) => {
       ...(productImages.length ? { image: productImages } : {}),
       sku: p.id,
       category: catLabel,
-      offers: {
-        "@type": "Offer",
-        url: pageUrl,
-        priceCurrency: "BDT",
-        price: p.price,
-        availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      },
+      ...(hasPrice ? {
+        offers: {
+          "@type": "Offer",
+          url: pageUrl,
+          priceCurrency: "BDT",
+          price: Number(p.price),
+          availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        },
+      } : {}),
     };
 
     const eTitle = escapeHtml(title);
