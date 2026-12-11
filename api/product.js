@@ -197,13 +197,15 @@ module.exports = async (req, res) => {
       ...(productImages.length ? { image: productImages } : {}),
       sku: p.id,
       category: catLabel,
-      offers: {
-        "@type": "Offer",
-        url: pageUrl,
-        priceCurrency: "BDT",
-        price: p.price,
-        availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      },
+      ...(hasPrice ? {
+        offers: {
+          "@type": "Offer",
+          url: pageUrl,
+          priceCurrency: "BDT",
+          price: Number(p.price),
+          availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        },
+      } : {}),
     };
 
     const eTitle = escapeHtml(title);
