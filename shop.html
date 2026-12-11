@@ -163,25 +163,38 @@
   function updateShopSeo() {
     const lang = currentLang();
     const metaKeywords = document.getElementById("metaKeywordsTag");
+    let seoTitle;
+    let seoDesc;
     if (activeCategory) {
       const cat = categoryById(activeCategory);
       const catLabel = lang === "en" ? cat.label : cat.bn;
-      const title = lang === "en"
+      seoTitle = lang === "en"
         ? `${catLabel} Online in Bangladesh | StrDust`
         : `${catLabel} অনলাইনে বাংলাদেশে | StrDust`;
-      const desc = lang === "en"
+      seoDesc = lang === "en"
         ? `Browse the ${catLabel} listed at StrDust. Check product details and current prices on each product page.`
         : `StrDust-এর ${catLabel} ক্যাটাগরির পণ্যগুলো দেখুন। প্রতিটি পণ্যের বিবরণ ও বর্তমান দাম পণ্যের পৃষ্ঠায় পাবেন।`;
-      document.title = title;
-      document.querySelector('meta[name="description"]').setAttribute("content", desc);
       metaKeywords.setAttribute("content", categoryKeywords(activeCategory).join(", "));
     } else {
-      document.title = "সব প্রোডাক্ট — StrDust | টি-শার্ট, পারফিউম, জুয়েলারি";
-      document.querySelector('meta[name="description"]').setAttribute("content",
-        "StrDust-এ টি-শার্ট, পারফিউম, প্যান্ট, ঘড়ি, জুয়েলারি ও জুতার পণ্য দেখুন। পণ্যের বিবরণ ও বর্তমান দাম জেনে অনলাইনে অর্ডার করুন।");
+      seoTitle = lang === "en"
+        ? "All Products | StrDust Bangladesh"
+        : "সব প্রোডাক্ট — StrDust | টি-শার্ট, পারফিউম, জুয়েলারি";
+      seoDesc = lang === "en"
+        ? "Browse T-shirts, perfume, pants, watches, jewelry and footwear at StrDust Bangladesh. Check product details and current prices online."
+        : "StrDust-এ টি-শার্ট, পারফিউম, প্যান্ট, ঘড়ি, জুয়েলারি ও জুতার পণ্য দেখুন। পণ্যের বিবরণ ও বর্তমান দাম জেনে অনলাইনে অর্ডার করুন।";
       metaKeywords.setAttribute("content",
         "StrDust shop, online shop Bangladesh, T-shirt, perfume, pants, watches, jewelry, footwear");
     }
+    document.title = seoTitle;
+    document.querySelector('meta[name="description"]').setAttribute("content", seoDesc);
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    const twTitle = document.querySelector('meta[name="twitter:title"]');
+    const twDesc = document.querySelector('meta[name="twitter:description"]');
+    if (ogTitle) ogTitle.setAttribute("content", seoTitle);
+    if (ogDesc) ogDesc.setAttribute("content", seoDesc);
+    if (twTitle) twTitle.setAttribute("content", seoTitle);
+    if (twDesc) twDesc.setAttribute("content", seoDesc);
     updatePageIntro();
   }
 
