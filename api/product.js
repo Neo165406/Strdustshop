@@ -177,7 +177,7 @@ module.exports = async (req, res) => {
     const sourceDesc = p.description
       ? String(p.description).replace(/\s+/g, " ").trim()
       : `${p.name} কিনুন StrDust থেকে।`;
-    const hasPrice = p.price !== undefined && p.price !== null && p.price !== "" && Number.isFinite(Number(p.price));
+    const hasPrice = p.price !== undefined && p.price !== null && p.price !== "" && Number.isFinite(Number(p.price)) && Number(p.price) >= 0;
     const priceText = hasPrice ? formatTaka(p.price) : "";
     const purchaseDetails = hasPrice
       ? `দাম ${priceText}। বাংলাদেশে ক্যাশ অন ডেলিভারি সুবিধা।`
