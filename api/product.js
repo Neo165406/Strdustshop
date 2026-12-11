@@ -177,11 +177,13 @@ module.exports = async (req, res) => {
     const sourceDesc = p.description
       ? String(p.description).replace(/\s+/g, " ").trim()
       : `${p.name} কিনুন StrDust থেকে।`;
-    const priceText = formatTaka(p.price);
-    const purchaseDetails = `দাম ${priceText}। বাংলাদেশে ক্যাশ অন ডেলিভারি সুবিধা।`;
-    // Keep the current product price in the search snippet even when the
-    // stored description is long. This changes metadata only, not pricing.
-    const cleanSource = sourceDesc.replace(priceText, "").replace(/\s+/g, " ").trim();
+    const hasPrice = p.price !== undefined && p.price !== null && p.price !== "" && Number.isFinite(Number(p.price));
+    const priceText = hasPrice ? formatTaka(p.price) : "";
+    const purchaseDetails = hasPrice
+      ? `দাম ${priceText}। বাংলাদেশে ক্যাশ অন ডেলিভারি সুবিধা।`
+      : "বাংলাদেশে ক্যাশ অন ডেলিভারি সুবিধা।";
+    // Keep the current stored price when present; never invent ৳0 for missing data.
+    const cleanSource = (hasPrice ? sourceDesc.replace(priceText, "") : sourceDesc).replace(/\s+/g, " ").trim();
     const sourceLimit = Math.max(0, 155 - purchaseDetails.length - 1);
     const shortSource = cleanSource.slice(0, sourceLimit).trimEnd();
     const desc = `${shortSource} ${purchaseDetails}`.trim().slice(0, 155);
