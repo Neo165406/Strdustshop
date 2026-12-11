@@ -51,9 +51,23 @@ function slugify(str) {
     .slice(0, 60);
 }
 
-function urlEntry(loc, changefreq, priority) {
+// Converts a Firestore Timestamp, Date, number or ISO string into an ISO
+// date string. Returns null when the value is missing or not a valid date,
+// so <lastmod> is only emitted when it is real.
+function toIsoDate(value) {
+  if (!value) return null;
+  let d = null;
+  if (typeof value.toDate === "function") d = value.toDate();
+  else if (value instanceof Date) d = value;
+  else if (typeof value === "number" || typeof value === "string") d = new Date(value);
+  if (!d || isNaN(d.getTime())) return null;
+  return d.toISOString();
+}
+
+function urlEntry(loc, changefreq, priority, lastmod) {
   return "  <url>\n" +
     "    <loc>" + escapeXml(loc) + "</loc>\n" +
+    (lastmod ? "    <lastmod>" + lastmod + "</lastmod>\n" : "") +
     "    <changefreq>" + changefreq + "</changefreq>\n" +
     "    <priority>" + priority + "</priority>\n" +
     "  </url>";
@@ -72,7 +86,8 @@ module.exports = async (req, res) => {
       const slug = slugify(data.name);
       const loc = SITE_URL + "/product/" + doc.id +
         (slug ? "/" + encodeURIComponent(slug) : "");
-      return urlEntry(loc, "weekly", "0.8");
+      const lastmod = toIsoDate(data.updatedAt) || toIsoDate(data.createdAt);
+      return urlEntry(loc, "weekly", "0.8", lastmod);
     });
 
     const categoryIds = ["tshirt", "gadget", "perfume", "pant", "watch", "jewelry", "footwear", "trimmer"];

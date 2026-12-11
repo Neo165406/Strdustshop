@@ -2,5 +2,8 @@ User-agent: *
 Allow: /
 Disallow: /login.html
 Disallow: /dashboard.html
+Disallow: /hero-settings.html
+Disallow: /cart.html
+Disallow: /checkout.html
 
 Sitemap: https://strdustshop.vercel.app/sitemap.xml
