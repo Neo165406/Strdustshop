@@ -212,15 +212,17 @@
       "image": (p.images && p.images.length) ? p.images : [image],
       "sku": p.id,
       "category": catLabel,
-      "offers": {
-        "@type": "Offer",
-        "url": pageUrl,
-        "priceCurrency": "BDT",
-        "price": p.price,
-        "availability": (p.stock === undefined || p.stock > 0)
-          ? "https://schema.org/InStock"
-          : "https://schema.org/OutOfStock"
-      }
+      ...(hasPrice ? {
+        "offers": {
+          "@type": "Offer",
+          "url": pageUrl,
+          "priceCurrency": "BDT",
+          "price": Number(p.price),
+          "availability": (p.stock === undefined || p.stock > 0)
+            ? "https://schema.org/InStock"
+            : "https://schema.org/OutOfStock"
+        }
+      } : {})
     };
     document.getElementById("productSchema").textContent = JSON.stringify(schema);
   }
