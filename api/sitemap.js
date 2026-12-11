@@ -8,6 +8,8 @@ const SITE_URL = "https://strdustshop.vercel.app";
 const STATIC_PAGES = [
   { loc: "/", changefreq: "daily", priority: "1.0" },
   { loc: "/shop.html", changefreq: "daily", priority: "0.9" },
+  // Public, indexable support page; exclude utility and admin pages.
+  { loc: "/contact.html", changefreq: "monthly", priority: "0.3" },
 ];
 
 function getFirestore() {
