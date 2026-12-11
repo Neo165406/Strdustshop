@@ -121,6 +121,22 @@ function slugify(str) {
     .slice(0, 60);
 }
 
+// Shortens text to at most `max` user-perceived characters (graphemes) and
+// adds an ellipsis. Plain string slicing can cut a Bengali conjunct or
+// vowel sign in half, so this splits on grapheme boundaries when the
+// runtime supports Intl.Segmenter and falls back to code points otherwise.
+function truncateText(str, max) {
+  const s = String(str);
+  let parts;
+  if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
+    parts = Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(s), (x) => x.segment);
+  } else {
+    parts = Array.from(s);
+  }
+  if (parts.length <= max) return s;
+  return parts.slice(0, max - 3).join("").trimEnd() + "...";
+}
+
 // Swap the value of one specific tag in the static template for the real,
 // per-product value. Each replace targets a tag by its unique id attribute
 // so this can't accidentally touch an unrelated tag with similar content.
@@ -181,15 +197,38 @@ module.exports = async (req, res) => {
     const rawDesc = sourceDesc.includes(formatTaka(p.price))
       ? sourceDesc
       : `${sourceDesc} ${purchaseDetails}`;
-    const desc = rawDesc.length > 155 ? rawDesc.slice(0, 152).trimEnd() + "..." : rawDesc;
+    const desc = truncateText(rawDesc, 155);
 
     const inStock = p.stock === undefined || p.stock > 0;
-    const schema = {
-      "@context": "https://schema.org",
+
+    // Product + BreadcrumbList in one @graph. Brand is only emitted when the
+    // product record actually has one; the store itself is the seller.
+    const breadcrumbItems = [
+      { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+    ];
+    if (p.category) {
+      breadcrumbItems.push({
+        "@type": "ListItem",
+        position: 2,
+        name: catLabel,
+        item: `${SITE_URL}/category/${encodeURIComponent(p.category)}`,
+      });
+    }
+    breadcrumbItems.push({
+      "@type": "ListItem",
+      position: breadcrumbItems.length + 1,
+      name: p.name,
+      item: pageUrl,
+    });
+
+    const productSchema = {
       "@type": "Product",
+      "@id": `${pageUrl}#product`,
       name: p.name,
       description: desc,
+      url: pageUrl,
       ...(productImages.length ? { image: productImages } : {}),
+      ...(typeof p.brand === "string" && p.brand.trim() ? { brand: { "@type": "Brand", name: p.brand.trim() } } : {}),
       sku: p.id,
       category: catLabel,
       offers: {
@@ -198,7 +237,16 @@ module.exports = async (req, res) => {
         priceCurrency: "BDT",
         price: p.price,
         availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        seller: { "@type": "Organization", name: "StrDust", url: `${SITE_URL}/` },
       },
+    };
+
+    const schema = {
+      "@context": "https://schema.org",
+      "@graph": [
+        productSchema,
+        { "@type": "BreadcrumbList", itemListElement: breadcrumbItems },
+      ],
     };
 
     const eTitle = escapeHtml(title);
@@ -206,6 +254,10 @@ module.exports = async (req, res) => {
     const eImage = escapeHtml(image);
     const eUrl = escapeHtml(pageUrl);
     const eKeywords = escapeHtml(productKeywords(p).join(", "));
+
+    // JSON.stringify does not escape "<", so a product name containing
+    // "</script>" could break out of the JSON-LD block. Escape it.
+    const schemaJson = JSON.stringify(schema).replace(/</g, "\\u003c");
 
     html = setTagContent(html, /<title id="pageTitleTag">.*?<\/title>/, `<title id="pageTitleTag">${eTitle}</title>`);
     html = setTagContent(html, /<meta name="description" id="metaDescTag" content=".*?">/, `<meta name="description" id="metaDescTag" content="${eDesc}">`);
@@ -221,7 +273,7 @@ module.exports = async (req, res) => {
     html = setTagContent(
       html,
       /<script type="application\/ld\+json" id="productSchema"><\/script>/,
-      `<script type="application/ld+json" id="productSchema">${JSON.stringify(schema)}</script>`
+      () => `<script type="application/ld+json" id="productSchema">${schemaJson}</script>`
     );
 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
