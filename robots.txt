@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
-Disallow: /login.html
-Disallow: /dashboard.html
+
+# Admin pages declare noindex, nofollow in their HTML; keep them crawlable
+# so search engines can read those directives. This is not an access-control rule.
 
 Sitemap: https://strdustshop.vercel.app/sitemap.xml
