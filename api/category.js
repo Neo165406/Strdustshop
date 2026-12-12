@@ -69,8 +69,11 @@ module.exports = async (req, res) => {
   try {
     const template = fs.readFileSync(path.join(process.cwd(), "shop.html"), "utf8");
     const db = getFirestore();
-    const snap = await db.collection("products").get();
-    const matchingDocs = snap.docs.filter((doc) => String((doc.data() || {}).category || "").trim().toLowerCase() === category);
+    const snap = await db.collection("products")
+      .where("category", "==", category)
+      .select("name", "category", "images", "price", "stock")
+      .get();
+    const matchingDocs = snap.docs;
     if (!matchingDocs.length) {
       res.setHeader("X-Robots-Tag", "noindex, follow");
       return res.status(404).send("This category currently has no products.");
