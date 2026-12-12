@@ -263,6 +263,7 @@ document.addEventListener("DOMContentLoaded", () => {
     .then(snap => snap.exists ? (snap.data() || {}) : {}).catch(() => ({}));
 
   async function buildCategoryTiles() {
+    if (window.__STRDUST_INITIAL_DATA__) return;
     const grid = document.getElementById("categoryImageGrid");
     if (!grid) return;
     grid.innerHTML = "";
@@ -310,6 +311,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function loadHomeGrids() {
+    if (window.__STRDUST_INITIAL_DATA__) return;
     const featuredGrid = document.getElementById("featuredGrid");
     const newGrid = document.getElementById("newGrid");
     renderSkeletons(featuredGrid, 4);
