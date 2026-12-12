@@ -7,16 +7,40 @@
     }
   ],
   "rewrites": [
-    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/category/:category", "destination": "/api/category?category=:category" },
+    {
+      "source": "/",
+      "destination": "/api/home-page"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/category/:category",
+      "destination": "/api/category?category=:category"
+    },
     {
       "source": "/product.html",
-      "has": [{ "type": "query", "key": "id" }],
+      "has": [
+        {
+          "type": "query",
+          "key": "id"
+        }
+      ],
       "destination": "/api/product"
     },
-    { "source": "/product.html", "destination": "/api/product" },
-    { "source": "/product/:id/:slug", "destination": "/api/product?id=:id" },
-    { "source": "/product/:id", "destination": "/api/product?id=:id" }
+    {
+      "source": "/product.html",
+      "destination": "/api/product"
+    },
+    {
+      "source": "/product/:id/:slug",
+      "destination": "/api/product?id=:id"
+    },
+    {
+      "source": "/product/:id",
+      "destination": "/api/product?id=:id"
+    }
   ],
   "functions": {
     "api/product.js": {
@@ -24,6 +48,9 @@
     },
     "api/category.js": {
       "includeFiles": "shop.html"
+    },
+    "api/home-page.js": {
+      "includeFiles": "templates/index.html"
     }
   }
 }
