@@ -34,6 +34,14 @@ function normalizeDoc(doc) {
   if (p.createdAt && typeof p.createdAt.toDate === "function") p.createdAt = { seconds:p.createdAt.seconds || Math.floor(p.createdAt.toDate().getTime()/1000) };
   return p;
 }
+function clientProduct(p) {
+  return {
+    id:p.id, name:p.name, category:p.category,
+    images:Array.isArray(p.images)?p.images.filter(Boolean).slice(0,1):[],
+    price:p.price, originalPrice:p.originalPrice, stock:p.stock,
+    featured:p.featured===true, bestSeller:p.bestSeller===true
+  };
+}
 function card(p,i) {
   const img = Array.isArray(p.images) ? p.images.find(Boolean) : "";
   const cat = CATEGORIES.find(c => c.id === p.category);
@@ -64,7 +72,7 @@ function safeJson(v) { return JSON.stringify(v).replace(/</g,"\\u003c").replace(
 async function getData() {
   const db=dbInstance();
   const [productsSnap,settingsSnap,slidesSnap]=await Promise.all([
-    db.collection("products").get(),
+    db.collection("products").select("name","category","images","price","originalPrice","stock","featured","bestSeller","createdAt").get(),
     db.collection("siteSettings").doc("homepage").get(),
     db.collection("slides").orderBy("order").get().catch(()=>null)
   ]);
@@ -101,7 +109,23 @@ module.exports=async(req,res)=>{
     if(data.settings.heroCtaText) html=html.replace(/(<a href=")[^"]*(" class="btn btn-hero" id="heroCta">)[\s\S]*?(<\/a>)/,(m,before,middle,after)=>before+esc(data.settings.heroCtaLink||"/shop.html")+middle+esc(data.settings.heroCtaText)+' <span>→</span>'+after);
     const heroImage=data.slides[0]&&data.slides[0].image;
     const heroPreload=heroImage?'<link rel="preload" as="image" href="'+esc(heroImage)+'" fetchpriority="high">\n':"";
-    html=html.replace("</head>",heroPreload+"<script>window.__STRDUST_INITIAL_DATA__="+safeJson(data)+";</script>\n</head>");
+    const initialProducts=latest.slice();
+    const heroFallback=data.products.find(p=>Array.isArray(p.images)&&p.images.some(Boolean));
+    if(heroFallback&&!initialProducts.some(p=>p.id===heroFallback.id)) initialProducts.push(heroFallback);
+    const initialData={
+      products:initialProducts.map(clientProduct),
+      settings:{
+        heroTitle:data.settings.heroTitle||"",
+        heroSubtitle:data.settings.heroSubtitle||"",
+        heroCtaText:data.settings.heroCtaText||"",
+        heroCtaLink:data.settings.heroCtaLink||"",
+        heroImageUrl:data.settings.heroImageUrl||"",
+        heroImageAlt:data.settings.heroImageAlt||""
+      },
+      slides:data.slides,
+      bestSellers:data.bestSellers.map(clientProduct)
+    };
+    html=html.replace("</head>",heroPreload+"<script>window.__STRDUST_INITIAL_DATA__="+safeJson(initialData)+";</script>\n</head>");
     res.setHeader("Content-Type","text/html; charset=utf-8");
     res.setHeader("Cache-Control","public, s-maxage=60, stale-while-revalidate=600");
     return res.status(200).send(html);
