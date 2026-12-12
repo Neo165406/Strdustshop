@@ -89,13 +89,14 @@
   </div>
 </footer>
 
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-<script src="firebase-config.js"></script>
-<script src="cart.js"></script>
-<script src="products.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script defer src="firebase-config.js"></script>
+<script defer src="cart.js"></script>
+<script defer src="products.js"></script>
 <script>
+document.addEventListener("DOMContentLoaded", () => {
   const STATUS_STEPS_BN = [
     { key: "pending", label: "গ্রহণ হয়েছে", icon: "📝" },
     { key: "confirmed", label: "কনফার্ম", icon: "✅" },
@@ -191,7 +192,8 @@
 
   const preset = new URLSearchParams(location.search).get("invoice");
   if (preset) { document.getElementById("invoiceInput").value = preset; trackOrder(); }
+});
 </script>
-<script src="mobile-menu.js"></script>
+<script defer src="mobile-menu.js"></script>
 </body>
 </html>

@@ -247,19 +247,23 @@
   </div>
 </footer>
 
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-<script src="firebase-config.js?v=20261207-trimmer"></script>
-<script src="cart.js"></script>
-<script src="products.js?v=20261207-trimmer"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script defer src="firebase-config.js?v=20261207-trimmer"></script>
+<script defer src="cart.js"></script>
+<script defer src="products.js?v=20261207-trimmer"></script>
 <script>
+document.addEventListener("DOMContentLoaded", () => {
+  window.__STRDUST_HOME_PRODUCTS__ = fetchProducts({ max: 120 }).catch(() => []);
+  window.__STRDUST_HOMEPAGE_SETTINGS__ = db.collection("siteSettings").doc("homepage").get()
+    .then(snap => snap.exists ? (snap.data() || {}) : {}).catch(() => ({}));
+
   async function buildCategoryTiles() {
     const grid = document.getElementById("categoryImageGrid");
     if (!grid) return;
     grid.innerHTML = "";
-    let products = [];
-    try { products = await fetchProducts({ max: 120 }); } catch (e) {}
+    const products = await window.__STRDUST_HOME_PRODUCTS__;
     CATEGORIES.forEach(cat => {
       const product = products.find(p => p.category === cat.id && p.images && p.images[0]);
       const tile = document.createElement("a");
@@ -309,7 +313,7 @@
     renderSkeletons(newGrid, 4);
     const emptyMsg = currentLang() === "en" ? "Products will show here once added." : "প্রোডাক্ট যোগ হলে এখানে দেখা যাবে।";
     try {
-      const all = await fetchProducts({ max: 40 });
+      const all = await window.__STRDUST_HOME_PRODUCTS__;
       const featured = all.filter(p => p.featured).slice(0, 4);
       renderGrid(featuredGrid, featured.length ? featured : all.slice(0, 4), emptyMsg);
       renderGrid(newGrid, all.slice(0, 4), emptyMsg);
@@ -324,7 +328,7 @@
     const track = document.getElementById("bsTrack");
     try {
       const snap = await db.collection("products").where("bestSeller", "==", true).limit(8).get();
-      const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const items = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       if (!items.length) return;
       const lang = currentLang();
       const tag = lang === "en" ? "🏆 BEST SELLER" : "🏆 বেস্ট সেলার";
@@ -333,7 +337,7 @@
       track.innerHTML = items.map((p, i) => `
         <a href="${productUrl(p)}" class="bs-item ${i === 0 ? "active" : ""}">
           <span class="bs-tag">${tag}</span>
-          ${(p.images && p.images[0]) ? `<img src="${p.images[0]}" alt="${p.name}">` : ""}
+          ${(p.images && p.images[0]) ? `<img src="${p.images[0]}" alt="${p.name}" loading="lazy" decoding="async">` : ""}
           <span class="bs-name">${p.name} — ${formatTaka(p.price)}</span>
         </a>`).join("");
 
@@ -355,8 +359,7 @@
     const visual = document.getElementById("heroVisual");
     const caption = visual?.querySelector(".hero-image-caption");
     try {
-      const snap = await db.collection("siteSettings").doc("homepage").get();
-      const settings = snap.exists ? (snap.data() || {}) : {};
+      const settings = await window.__STRDUST_HOMEPAGE_SETTINGS__;
       if (settings.heroImageUrl && image && visual) {
         image.src = settings.heroImageUrl;
         image.alt = settings.heroImageAlt || "StrDust featured fashion collection";
@@ -364,7 +367,7 @@
       } else if (image && visual) {
         // Use a real store product image as a fallback so the hero never looks empty
         // before the admin uploads a dedicated campaign banner.
-        const products = await fetchProducts({ max: 24 });
+        const products = await window.__STRDUST_HOME_PRODUCTS__;
         const candidate = products.find(p => Array.isArray(p.images) && p.images.some(Boolean));
         const fallbackImage = candidate?.images?.find(Boolean);
         if (fallbackImage) {
@@ -414,8 +417,9 @@
   loadHomeGrids();
   loadBestSellers();
   loadHeroBackground();
+});
 </script>
-<script src="hero-peek-slider.js?v=20261128"></script>
-<script src="mobile-menu.js"></script>
+<script defer src="hero-peek-slider.js?v=20261128"></script>
+<script defer src="mobile-menu.js"></script>
 </body>
 </html>

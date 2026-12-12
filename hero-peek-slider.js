@@ -14,28 +14,29 @@
 
   async function loadSlides() {
     let slides = [];
-    try {
-      const snap = await db.collection("slides").orderBy("order").get();
-      slides = snap.docs.map(doc => {
+    const slidesPromise = db.collection("slides").orderBy("order").get().catch(() => null);
+    const settingsPromise = window.__STRDUST_HOMEPAGE_SETTINGS__
+      || db.collection("siteSettings").doc("homepage").get().then(snap => snap.exists ? (snap.data() || {}) : {}).catch(() => ({}));
+    const [slidesSnap, settings] = await Promise.all([slidesPromise, settingsPromise]);
+    if (slidesSnap) {
+      slides = slidesSnap.docs.map(doc => {
         const data = doc.data() || {};
         return { image:getImage(data), title:data.title || data.name || "StrDust collection", link:data.link || data.href || "shop.html" };
       }).filter(s => s.image);
-    } catch (error) { /* Optional collection: use homepage settings/products. */ }
+    }
 
-    try {
-      const settingsSnap = await db.collection("siteSettings").doc("homepage").get();
-      const settings = settingsSnap.exists ? settingsSnap.data() || {} : {};
-      const heroImage = settings.heroImageUrl;
-      if (heroImage) slides.unshift({
-        image:heroImage,
-        title:settings.heroImageAlt || settings.heroTitle || "StrDust featured collection",
-        link:settings.heroCtaLink || "shop.html"
-      });
-    } catch (error) { /* Settings are optional. */ }
+    const heroImage = settings.heroImageUrl;
+    if (heroImage) slides.unshift({
+      image:heroImage,
+      title:settings.heroImageAlt || settings.heroTitle || "StrDust featured collection",
+      link:settings.heroCtaLink || "shop.html"
+    });
 
     if (slides.length < 3) {
       try {
-        const products = await fetchProducts({ max:40 });
+        const products = window.__STRDUST_HOME_PRODUCTS__
+          ? await window.__STRDUST_HOME_PRODUCTS__
+          : await fetchProducts({ max: 40 });
         products.forEach(product => {
           const image = Array.isArray(product.images) ? product.images.find(Boolean) : "";
           if (image) slides.push({
@@ -57,7 +58,7 @@
         <div class="peek-track">
           ${slides.map((slide,index) => `
             <a class="peek-slide" href="${esc(slide.link)}" aria-label="${esc(slide.title)}">
-              <img src="${esc(slide.image)}" alt="${esc(slide.title)}" ${index===0?'fetchpriority="high"':'loading="lazy"'}>
+              <img src="${esc(slide.image)}" alt="${esc(slide.title)}" ${index===0?'fetchpriority="high" decoding="async"':'loading="lazy" decoding="async"'}>
             </a>`).join("")}
         </div>
         <button class="peek-arrow prev" type="button" aria-label="Previous slide">‹</button>
@@ -116,5 +117,7 @@
     restart();
   }
 
-  loadSlides().then(mount).catch(error => console.warn("Hero carousel unavailable:", error));
+  document.addEventListener("DOMContentLoaded", () => {
+    loadSlides().then(mount).catch(error => console.warn("Hero carousel unavailable:", error));
+  });
 })();

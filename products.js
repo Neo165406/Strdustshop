@@ -88,11 +88,25 @@ function productKeywords(p) {
   return [p.name, ...en.slice(0, 4), ...bn.slice(0, 2), "StrDust"];
 }
 
+const PRODUCT_LIST_CACHE_TTL = 30000;
+const productListCache = new Map();
+
 async function fetchProducts({ category = null, sort = "new", max = 60, query = "" } = {}) {
-  let ref = db.collection("products");
-  if (category) ref = ref.where("category", "==", category);
-  const snap = await ref.get();
-  let items = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+  const cacheKey = category || "__all__";
+  let cached = productListCache.get(cacheKey);
+  if (!cached || cached.expiresAt <= Date.now()) {
+    let ref = db.collection("products");
+    if (category) ref = ref.where("category", "==", category);
+    const promise = ref.get().then(snap =>
+      snap.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+    );
+    cached = { promise, expiresAt: Date.now() + PRODUCT_LIST_CACHE_TTL };
+    productListCache.set(cacheKey, cached);
+    promise.catch(() => {
+      if (productListCache.get(cacheKey) === cached) productListCache.delete(cacheKey);
+    });
+  }
+  let items = (await cached.promise).slice();
 
   const normalizedQuery = String(query || "").trim().toLocaleLowerCase();
   if (normalizedQuery) {
