@@ -69,19 +69,12 @@ module.exports = async (req, res) => {
   try {
     const template = fs.readFileSync(path.join(process.cwd(), "shop.html"), "utf8");
     const db = getFirestore();
-    const snap = await db.collection("products").get();
-    const matchingDocs = snap.docs.filter((doc) => String((doc.data() || {}).category || "").trim().toLowerCase() === category);
+    const snap = await db.collection("products")
+      .where("category", "==", category)
+      .select("name", "category", "images", "price", "stock")
+      .get();
+    const matchingDocs = snap.docs;
     if (!matchingDocs.length) {
-      // Keep the public response generic, but log the actual category values
-      // present in Firestore so route/config mismatches can be diagnosed
-      // without exposing product names or changing inventory.
-      const observedCategories = [...new Set(snap.docs
-        .map((doc) => String((doc.data() || {}).category || "").trim())
-        .filter(Boolean))].sort();
-      console.warn("Category has no matching products:", {
-        requestedCategory: category,
-        observedCategories
-      });
       res.setHeader("X-Robots-Tag", "noindex, follow");
       return res.status(404).send("This category currently has no products.");
     }
@@ -139,7 +132,7 @@ module.exports = async (req, res) => {
     };
     html = html.replace("</head>", '<script type="application/ld+json">' + JSON.stringify(schema).replace(/</g, "\\u003c") + '</script><script>window.__STRDUST_CATEGORY__=' + JSON.stringify(category) + ';</script></head>');
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.setHeader("Cache-Control", "public, s-maxage=900, stale-while-revalidate=3600");
+    res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=120");
     return res.status(200).send(html);
   } catch (error) {
     console.error("Category page render failed:", error.message);
