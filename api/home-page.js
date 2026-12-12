@@ -99,7 +99,9 @@ module.exports=async(req,res)=>{
     if(data.settings.heroTitle) html=html.replace(/(<h1 id="heroTitle">)[\s\S]*?(<\/h1>)/,(m,before,after)=>before+esc(data.settings.heroTitle)+after);
     if(data.settings.heroSubtitle) html=html.replace(/(<p class="hero-sub" id="heroSubtitle">)[\s\S]*?(<\/p>)/,(m,before,after)=>before+esc(data.settings.heroSubtitle)+after);
     if(data.settings.heroCtaText) html=html.replace(/(<a href=")[^"]*(" class="btn btn-hero" id="heroCta">)[\s\S]*?(<\/a>)/,(m,before,middle,after)=>before+esc(data.settings.heroCtaLink||"/shop.html")+middle+esc(data.settings.heroCtaText)+' <span>→</span>'+after);
-    html=html.replace("</head>","<script>window.__STRDUST_INITIAL_DATA__="+safeJson(data)+";</script>\n</head>");
+    const heroImage=data.slides[0]&&data.slides[0].image;
+    const heroPreload=heroImage?'<link rel="preload" as="image" href="'+esc(heroImage)+'" fetchpriority="high">\n':"";
+    html=html.replace("</head>",heroPreload+"<script>window.__STRDUST_INITIAL_DATA__="+safeJson(data)+";</script>\n</head>");
     res.setHeader("Content-Type","text/html; charset=utf-8");
     res.setHeader("Cache-Control","public, s-maxage=60, stale-while-revalidate=600");
     return res.status(200).send(html);
