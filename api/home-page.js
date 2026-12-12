@@ -96,9 +96,9 @@ module.exports=async(req,res)=>{
     html=html.replace('<div class="product-grid" id="featuredGrid"></div>','<div class="product-grid" id="featuredGrid">'+featuredItems.map(card).join("")+'</div>');
     html=html.replace('<div class="product-grid" id="newGrid"></div>','<div class="product-grid" id="newGrid">'+latest.map(card).join("")+'</div>');
     html=html.replace('<div class="hero-visual" id="heroVisual">','<div class="hero-visual has-peek-carousel" id="heroVisual">'+carousel(data.slides));
-    if(data.settings.heroTitle) html=html.replace(/(<h1 id="heroTitle">)[\s\S]*?(<\/h1>)/,'$1'+esc(data.settings.heroTitle)+'$2');
-    if(data.settings.heroSubtitle) html=html.replace(/(<p class="hero-sub" id="heroSubtitle">)[\s\S]*?(<\/p>)/,'$1'+esc(data.settings.heroSubtitle)+'$2');
-    if(data.settings.heroCtaText) html=html.replace(/(<a href=")[^"]*(" class="btn btn-hero" id="heroCta">)[\s\S]*?(<\/a>)/,'$1'+esc(data.settings.heroCtaLink||"/shop.html")+'$2'+esc(data.settings.heroCtaText)+' <span>→</span>$3');
+    if(data.settings.heroTitle) html=html.replace(/(<h1 id="heroTitle">)[\s\S]*?(<\/h1>)/,(m,before,after)=>before+esc(data.settings.heroTitle)+after);
+    if(data.settings.heroSubtitle) html=html.replace(/(<p class="hero-sub" id="heroSubtitle">)[\s\S]*?(<\/p>)/,(m,before,after)=>before+esc(data.settings.heroSubtitle)+after);
+    if(data.settings.heroCtaText) html=html.replace(/(<a href=")[^"]*(" class="btn btn-hero" id="heroCta">)[\s\S]*?(<\/a>)/,(m,before,middle,after)=>before+esc(data.settings.heroCtaLink||"/shop.html")+middle+esc(data.settings.heroCtaText)+' <span>→</span>'+after);
     html=html.replace("</head>","<script>window.__STRDUST_INITIAL_DATA__="+safeJson(data)+";</script>\n</head>");
     res.setHeader("Content-Type","text/html; charset=utf-8");
     res.setHeader("Cache-Control","public, s-maxage=60, stale-while-revalidate=600");
