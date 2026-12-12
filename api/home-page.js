@@ -1,0 +1,112 @@
+const fs = require("fs");
+const path = require("path");
+const admin = require("firebase-admin");
+
+const CATEGORIES = [
+  { id:"tshirt", label:"T-Shirt", bn:"টি-শার্ট", icon:"👕" },
+  { id:"gadget", label:"Gadgets", bn:"গ্যাজেট", icon:"🎧" },
+  { id:"perfume", label:"Perfume", bn:"পারফিউম", icon:"🧴" },
+  { id:"pant", label:"Pants", bn:"প্যান্ট", icon:"👖" },
+  { id:"watch", label:"Watches", bn:"ঘড়ি", icon:"⌚" },
+  { id:"jewelry", label:"Jewelry", bn:"জুয়েলারি", icon:"💎" },
+  { id:"footwear", label:"Footwear", bn:"জুতা", icon:"👞" },
+  { id:"trimmer", label:"Trimmer", bn:"ট্রিমার", icon:"🪒" }
+];
+let memoryCache = null;
+let memoryCacheUntil = 0;
+
+function dbInstance() {
+  const { FIREBASE_PROJECT_ID:projectId, FIREBASE_CLIENT_EMAIL:clientEmail, FIREBASE_PRIVATE_KEY:privateKey } = process.env;
+  if (!projectId || !clientEmail || !privateKey) throw new Error("Firebase Admin environment variables are not configured");
+  if (!admin.apps.length) admin.initializeApp({ credential:admin.credential.cert({ projectId, clientEmail, privateKey:privateKey.replace(/\\n/g,"\n") }) });
+  return admin.firestore();
+}
+function esc(v) {
+  return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function slug(v) {
+  return String(v || "").trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-+|-+$/g,"").slice(0,60);
+}
+function url(p) { return "/product/" + encodeURIComponent(p.id) + (slug(p.name) ? "/" + encodeURIComponent(slug(p.name)) : ""); }
+function taka(v) { return "৳" + Number(v || 0).toLocaleString("en-US"); }
+function normalizeDoc(doc) {
+  const p = { id:doc.id, ...doc.data() };
+  if (p.createdAt && typeof p.createdAt.toDate === "function") p.createdAt = { seconds:p.createdAt.seconds || Math.floor(p.createdAt.toDate().getTime()/1000) };
+  return p;
+}
+function card(p,i) {
+  const img = Array.isArray(p.images) ? p.images.find(Boolean) : "";
+  const cat = CATEGORIES.find(c => c.id === p.category);
+  const sale = Number(p.originalPrice) > Number(p.price);
+  const out = p.stock !== undefined && Number(p.stock) <= 0;
+  return '<a href="'+esc(url(p))+'" class="card"><div class="card-media">'+
+    (img ? '<img src="'+esc(img)+'" alt="'+esc(p.name)+'" loading="'+(i<2?"eager":"lazy")+'" decoding="async"'+(i<2?' fetchpriority="high"':'')+'>' : '<div class="skeleton" style="position:absolute;inset:0;"></div>')+
+    (out?'<span class="badge badge-out">স্টক নেই</span>':sale?'<span class="badge badge-aqua">সেল</span>':"")+
+    '<span class="card-quickadd" onclick="event.preventDefault();event.stopPropagation();quickAdd(\''+esc(p.id)+'\')" aria-label="কার্টে যোগ করুন">+</span></div>'+
+    '<div class="card-body"><span class="card-cat">'+esc(cat?cat.bn:p.category||"")+'</span><span class="card-title">'+esc(p.name)+'</span><div class="card-price-row"><span class="card-price">'+taka(p.price)+'</span>'+
+    (sale?'<span class="card-price-old">'+taka(p.originalPrice)+'</span>':"")+'</div></div></a>';
+}
+function tile(c,products) {
+  const p=products.find(x=>x.category===c.id&&Array.isArray(x.images)&&x.images.some(Boolean));
+  const img=p&&p.images.find(Boolean);
+  return '<a class="category-image-tile" href="/category/'+c.id+'">'+(img?'<img src="'+esc(img)+'" alt="'+esc(c.label)+' at StrDust" loading="lazy" decoding="async">':'<span class="category-fallback">'+c.icon+'</span>')+
+    '<span class="category-tile-shade"><span class="category-tile-label">'+c.bn+'</span><span class="category-tile-arrow">↗</span></span></a>';
+}
+function carousel(slides) {
+  if (!slides.length) return "";
+  const list=slides.slice(0,10);
+  return '<div class="peek-carousel" aria-label="Featured collections carousel"><div class="peek-track">'+list.map((s,i)=>
+    '<a class="peek-slide'+(i===0?' is-active':'')+'" href="'+esc(s.link||"/shop.html")+'" aria-label="'+esc(s.title||"StrDust collection")+'"><img src="'+esc(s.image)+'" alt="'+esc(s.title||"StrDust collection")+'" '+(i===0?'fetchpriority="high"':'loading="lazy")+' decoding="async"></a>'
+  ).join("")+'</div><button class="peek-arrow prev" type="button" aria-label="Previous slide">‹</button><button class="peek-arrow next" type="button" aria-label="Next slide">›</button><span class="peek-count">01 / '+String(list.length).padStart(2,"0")+'</span></div>';
+}
+function safeJson(v) { return JSON.stringify(v).replace(/</g,"\\u003c").replace(/>/g,"\\u003e").replace(/&/g,"\\u0026"); }
+
+async function getData() {
+  const db=dbInstance();
+  const [productsSnap,settingsSnap,slidesSnap]=await Promise.all([
+    db.collection("products").get(),
+    db.collection("siteSettings").doc("homepage").get(),
+    db.collection("slides").orderBy("order").get().catch(()=>null)
+  ]);
+  const products=productsSnap.docs.map(normalizeDoc).sort((a,b)=>(b.createdAt&&b.createdAt.seconds||0)-(a.createdAt&&a.createdAt.seconds||0));
+  const settings=settingsSnap.exists?settingsSnap.data()||{}:{};
+  let slides=slidesSnap?slidesSnap.docs.map(d=>{const s=d.data()||{};return {image:s.imageUrl||s.image||s.heroImageUrl||s.url||"",title:s.title||s.name||"StrDust collection",link:s.link||s.href||"/shop.html"};}).filter(s=>s.image):[];
+  if(settings.heroImageUrl) slides.unshift({image:settings.heroImageUrl,title:settings.heroImageAlt||settings.heroTitle||"StrDust featured collection",link:settings.heroCtaLink||"/shop.html"});
+  if(slides.length<3) products.forEach(p=>{const image=Array.isArray(p.images)?p.images.find(Boolean):"";if(image)slides.push({image,title:p.name||"Featured at StrDust",link:url(p)});});
+  const seen=new Set(); slides=slides.filter(s=>!seen.has(s.image)&&seen.add(s.image)).slice(0,10);
+  return {products,settings,slides,bestSellers:products.filter(p=>p.bestSeller===true).slice(0,8)};
+}
+
+module.exports=async(req,res)=>{
+  const file=path.join(process.cwd(),"templates","index.html");
+  let html;
+  try { html=fs.readFileSync(file,"utf8"); }
+  catch(e) { console.error("Homepage template missing",e); return res.status(500).send("Homepage template unavailable."); }
+  try {
+    let data=memoryCache&&memoryCacheUntil>Date.now()?memoryCache:null;
+    if(!data) {
+      const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Homepage Firestore timeout")),2800));
+      data=await Promise.race([getData(),timeout]);
+      memoryCache=data; memoryCacheUntil=Date.now()+30000;
+    }
+    const latest=data.products.slice(0,4);
+    const featured=data.products.filter(p=>p.featured).slice(0,4);
+    const featuredItems=featured.length?featured:latest;
+    html=html.replace('<div class="category-image-grid" id="categoryImageGrid"></div>','<div class="category-image-grid" id="categoryImageGrid">'+CATEGORIES.map(c=>tile(c,data.products)).join("")+'</div>');
+    html=html.replace('<div class="product-grid" id="featuredGrid"></div>','<div class="product-grid" id="featuredGrid">'+featuredItems.map(card).join("")+'</div>');
+    html=html.replace('<div class="product-grid" id="newGrid"></div>','<div class="product-grid" id="newGrid">'+latest.map(card).join("")+'</div>');
+    html=html.replace('<div class="hero-visual" id="heroVisual">','<div class="hero-visual has-peek-carousel" id="heroVisual">'+carousel(data.slides));
+    if(data.settings.heroTitle) html=html.replace(/(<h1 id="heroTitle">)[\s\S]*?(<\/h1>)/,'$1'+esc(data.settings.heroTitle)+'$2');
+    if(data.settings.heroSubtitle) html=html.replace(/(<p class="hero-sub" id="heroSubtitle">)[\s\S]*?(<\/p>)/,'$1'+esc(data.settings.heroSubtitle)+'$2');
+    if(data.settings.heroCtaText) html=html.replace(/(<a href=")[^"]*(" class="btn btn-hero" id="heroCta">)[\s\S]*?(<\/a>)/,'$1'+esc(data.settings.heroCtaLink||"/shop.html")+'$2'+esc(data.settings.heroCtaText)+' <span>→</span>$3');
+    html=html.replace("</head>","<script>window.__STRDUST_INITIAL_DATA__="+safeJson(data)+";</script>\n</head>");
+    res.setHeader("Content-Type","text/html; charset=utf-8");
+    res.setHeader("Cache-Control","public, s-maxage=60, stale-while-revalidate=600");
+    return res.status(200).send(html);
+  } catch(e) {
+    console.error("Homepage SSR fallback:",e.message);
+    res.setHeader("Content-Type","text/html; charset=utf-8");
+    res.setHeader("Cache-Control","public, s-maxage=10, stale-while-revalidate=30");
+    return res.status(200).send(html);
+  }
+};
