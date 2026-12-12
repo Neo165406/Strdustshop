@@ -6,7 +6,7 @@
    Everything outside that one moment stays quiet and functional.
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap');
+/* Fonts are loaded from HTML <link> tags to avoid CSS @import waterfalls. */
 
 :root {
   /* -- Color: aqua green / white / black text (brief-locked) -- */
