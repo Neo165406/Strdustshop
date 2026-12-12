@@ -112,10 +112,11 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-<script src="firebase-config.js?v=20261207-trimmer"></script>
-<script src="cart.js"></script>
-<script src="products.js?v=20261207-trimmer"></script>
+<script defer src="firebase-config.js?v=20261207-trimmer"></script>
+<script defer src="cart.js"></script>
+<script defer src="products.js?v=20261207-trimmer"></script>
 <script>
+document.addEventListener("DOMContentLoaded", () => {
   const params = new URLSearchParams(location.search);
   let activeCategory = window.__STRDUST_CATEGORY__ || params.get("category") || "";
   let activeSort = params.get("sort") || "new";
@@ -280,7 +281,8 @@
 
   setActiveChip();
   loadShop();
+});
 </script>
-<script src="mobile-menu.js"></script>
+<script defer src="mobile-menu.js"></script>
 </body>
 </html>
