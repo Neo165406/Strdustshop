@@ -247,9 +247,9 @@
   </div>
 </footer>
 
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script defer src="firebase-config.js?v=20261207-trimmer"></script>
 <script defer src="cart.js"></script>
 <script defer src="products.js?v=20261207-trimmer"></script>
@@ -327,8 +327,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const banner = document.getElementById("bestsellerBanner");
     const track = document.getElementById("bsTrack");
     try {
-      const all = await window.__STRDUST_HOME_PRODUCTS__;
-      const items = all.filter(product => product.bestSeller).slice(0, 8);
+      const snap = await db.collection("products").where("bestSeller", "==", true).limit(8).get();
+      const items = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       if (!items.length) return;
       const lang = currentLang();
       const tag = lang === "en" ? "🏆 BEST SELLER" : "🏆 বেস্ট সেলার";
@@ -337,7 +337,7 @@ document.addEventListener("DOMContentLoaded", () => {
       track.innerHTML = items.map((p, i) => `
         <a href="${productUrl(p)}" class="bs-item ${i === 0 ? "active" : ""}">
           <span class="bs-tag">${tag}</span>
-          ${(p.images && p.images[0]) ? `<img src="${p.images[0]}" alt="${p.name}">` : ""}
+          ${(p.images && p.images[0]) ? `<img src="${p.images[0]}" alt="${p.name}" loading="lazy" decoding="async">` : ""}
           <span class="bs-name">${p.name} — ${formatTaka(p.price)}</span>
         </a>`).join("");
 
