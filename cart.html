@@ -83,13 +83,14 @@
   </div>
 </footer>
 
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-<script src="firebase-config.js?v=20261207-trimmer"></script>
-<script src="cart.js"></script>
-<script src="products.js?v=20261207-trimmer"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script defer src="firebase-config.js?v=20261207-trimmer"></script>
+<script defer src="cart.js"></script>
+<script defer src="products.js?v=20261207-trimmer"></script>
 <script>
+document.addEventListener("DOMContentLoaded", () => {
   /* Language toggle is handled globally in cart.js — no page-level handler
      here (a second one made every click toggle twice). */
 
@@ -160,7 +161,8 @@
   window.addEventListener("pageshow", e => { if (e.persisted) renderCart(); }); // back/forward cache
 
   renderCart();
+});
 </script>
-<script src="mobile-menu.js"></script>
+<script defer src="mobile-menu.js"></script>
 </body>
 </html>
