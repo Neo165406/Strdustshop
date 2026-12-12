@@ -108,7 +108,7 @@ module.exports=async(req,res)=>{
     if(data.settings.heroSubtitle) html=html.replace(/(<p class="hero-sub" id="heroSubtitle">)[\s\S]*?(<\/p>)/,(m,before,after)=>before+esc(data.settings.heroSubtitle)+after);
     if(data.settings.heroCtaText) html=html.replace(/(<a href=")[^"]*(" class="btn btn-hero" id="heroCta">)[\s\S]*?(<\/a>)/,(m,before,middle,after)=>before+esc(data.settings.heroCtaLink||"/shop.html")+middle+esc(data.settings.heroCtaText)+' <span>→</span>'+after);
     const heroImage=data.slides[0]&&data.slides[0].image;
-    const heroPreload=heroImage?'<link rel="preload" as="image" href="'+esc(heroImage)+'" fetchpriority="high">\\n':"";
+    const heroPreload=heroImage?'<link rel="preload" as="image" href="'+esc(heroImage)+'" fetchpriority="high">\n':"";
     const initialProducts=latest.slice();
     const heroFallback=data.products.find(p=>Array.isArray(p.images)&&p.images.some(Boolean));
     if(heroFallback&&!initialProducts.some(p=>p.id===heroFallback.id)) initialProducts.push(heroFallback);
@@ -125,7 +125,7 @@ module.exports=async(req,res)=>{
       slides:data.slides,
       bestSellers:data.bestSellers.map(clientProduct)
     };
-    html=html.replace("</head>",heroPreload+"<script>window.__STRDUST_INITIAL_DATA__="+safeJson(initialData)+";</script>\\n</head>");
+    html=html.replace("</head>",heroPreload+"<script>window.__STRDUST_INITIAL_DATA__="+safeJson(initialData)+";</script>\n</head>");
     res.setHeader("Content-Type","text/html; charset=utf-8");
     res.setHeader("Cache-Control","public, s-maxage=60, stale-while-revalidate=600");
     return res.status(200).send(html);
