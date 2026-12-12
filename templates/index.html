@@ -98,9 +98,9 @@
 
 <header class="site-header">
   <div class="header-inner">
-    <a href="index.html" class="logo logo-brand" aria-label="StrDust home"><span class="logo-wordmark" aria-label="StrDust"><span class="logo-str">Str</span><span class="logo-dust">Dust</span></span><img class="brand-emblem" src="/strdust-logo.svg" alt="" aria-hidden="true" width="36" height="36"></a>
+    <a href="/" class="logo logo-brand" aria-label="StrDust home"><span class="logo-wordmark" aria-label="StrDust"><span class="logo-str">Str</span><span class="logo-dust">Dust</span></span><img class="brand-emblem" src="/strdust-logo.svg" alt="" aria-hidden="true" width="36" height="36"></a>
     <nav class="main-nav" aria-label="Main navigation">
-      <a href="index.html" class="active">Home</a>
+      <a href="/" class="active">Home</a>
       <a href="shop.html">Shop</a>
       <a href="/category/tshirt">T-Shirts</a>
       <a href="/category/jewelry">Accessories</a>
@@ -257,11 +257,13 @@
 <script defer src="products.js?v=20261207-trimmer"></script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
-  window.__STRDUST_HOME_PRODUCTS__ = fetchProducts({ max: 120 }).catch(() => []);
-  window.__STRDUST_HOMEPAGE_SETTINGS__ = db.collection("siteSettings").doc("homepage").get()
+  const initial = window.__STRDUST_INITIAL_DATA__ || null;
+  window.__STRDUST_HOME_PRODUCTS__ = initial ? Promise.resolve(initial.products || []) : fetchProducts({ max: 120 }).catch(() => []);
+  window.__STRDUST_HOMEPAGE_SETTINGS__ = initial ? Promise.resolve(initial.settings || {}) : db.collection("siteSettings").doc("homepage").get()
     .then(snap => snap.exists ? (snap.data() || {}) : {}).catch(() => ({}));
 
   async function buildCategoryTiles() {
+    if (window.__STRDUST_INITIAL_DATA__) return;
     const grid = document.getElementById("categoryImageGrid");
     if (!grid) return;
     grid.innerHTML = "";
@@ -309,6 +311,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function loadHomeGrids() {
+    if (window.__STRDUST_INITIAL_DATA__) return;
     const featuredGrid = document.getElementById("featuredGrid");
     const newGrid = document.getElementById("newGrid");
     renderSkeletons(featuredGrid, 4);
@@ -329,8 +332,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const banner = document.getElementById("bestsellerBanner");
     const track = document.getElementById("bsTrack");
     try {
-      const snap = await db.collection("products").where("bestSeller", "==", true).limit(8).get();
-      const items = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      const items = window.__STRDUST_INITIAL_DATA__
+        ? (window.__STRDUST_INITIAL_DATA__.bestSellers || [])
+        : (await db.collection("products").where("bestSeller", "==", true).limit(8).get()).docs.map(doc => ({ id: doc.id, ...doc.data() }));
       if (!items.length) return;
       const lang = currentLang();
       const tag = lang === "en" ? "🏆 BEST SELLER" : "🏆 বেস্ট সেলার";

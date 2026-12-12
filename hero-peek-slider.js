@@ -13,6 +13,8 @@
   };
 
   async function loadSlides() {
+    const initial = window.__STRDUST_INITIAL_DATA__;
+    if (initial && Array.isArray(initial.slides)) return initial.slides;
     let slides = [];
     const slidesPromise = db.collection("slides").orderBy("order").get().catch(() => null);
     const settingsPromise = window.__STRDUST_HOMEPAGE_SETTINGS__
