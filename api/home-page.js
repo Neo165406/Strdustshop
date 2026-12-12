@@ -64,7 +64,7 @@ function carousel(slides) {
   if (!slides.length) return "";
   const list=slides.slice(0,10);
   return '<div class="peek-carousel" aria-label="Featured collections carousel"><div class="peek-track">'+list.map((s,i)=>
-    '<a class="peek-slide'+(i===0?' is-active':'')+'" href="'+esc(s.link||"/shop.html")+'" aria-label="'+esc(s.title||"StrDust collection")+'"><img src="'+esc(s.image)+'" alt="'+esc(s.title||"StrDust collection")+'" '+(i===0?'fetchpriority="high"':'loading="lazy")+' decoding="async"></a>'
+    '<a class="peek-slide'+(i===0?' is-active':'')+'" href="'+esc(s.link||"/shop.html")+'" aria-label="'+esc(s.title||"StrDust collection")+'"><img src="'+esc(s.image)+'" alt="'+esc(s.title||"StrDust collection")+'" '+(i===0?'loading="eager" fetchpriority="high"':'loading="lazy"')+' decoding="async"></a>'
   ).join("")+'</div><button class="peek-arrow prev" type="button" aria-label="Previous slide">‹</button><button class="peek-arrow next" type="button" aria-label="Next slide">›</button><span class="peek-count">01 / '+String(list.length).padStart(2,"0")+'</span></div>';
 }
 function safeJson(v) { return JSON.stringify(v).replace(/</g,"\\u003c").replace(/>/g,"\\u003e").replace(/&/g,"\\u0026"); }
