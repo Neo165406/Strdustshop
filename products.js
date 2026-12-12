@@ -135,7 +135,7 @@ async function fetchProductById(id) {
   return doc.exists ? { id: doc.id, ...doc.data() } : null;
 }
 
-function productCardHTML(p) {
+function productCardHTML(p, index = 99) {
   const img = (p.images && p.images[0]) || "";
   const cat = categoryById(p.category);
   const lang = currentLang();
@@ -148,7 +148,7 @@ function productCardHTML(p) {
   return `
     <a href="${productUrl(p)}" class="card">
       <div class="card-media">
-        ${img ? `<img src="${img}" alt="${p.name}" loading="lazy">` : `<div class="skeleton" style="position:absolute;inset:0;"></div>`}
+        ${img ? `<img src="${img}" alt="${p.name}" loading="${index < 2 ? "eager" : "lazy"}" decoding="async"${index < 2 ? ' fetchpriority="high"' : ""}>` : `<div class="skeleton" style="position:absolute;inset:0;"></div>`}
         ${out ? `<span class="badge badge-out">${outLabel}</span>` : hasDiscount ? `<span class="badge badge-aqua">${saleLabel}</span>` : ""}
         <span class="card-quickadd" onclick="event.preventDefault(); event.stopPropagation(); quickAdd('${p.id}')" aria-label="${addLabel}">+</span>
       </div>
@@ -173,7 +173,7 @@ function renderGrid(container, items, emptyMsg = "এখানে এখনো �
     container.innerHTML = `<div class="empty-state"><h3>কিছু পাওয়া যায়নি</h3><p>${emptyMsg}</p></div>`;
     return;
   }
-  container.innerHTML = items.map(productCardHTML).join("");
+  container.innerHTML = items.map((item, index) => productCardHTML(item, index)).join("");
 }
 
 function renderSkeletons(container, count = 8) {
