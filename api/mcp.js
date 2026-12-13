@@ -108,6 +108,14 @@ const TOOLS = [
   }
 ];
 
+function safeProduct(id, data) {
+  const out = { id };
+  for (const key of PRODUCT_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(data || {}, key)) out[key] = data[key];
+  }
+  return out;
+}
+
 function validateProduct(data, partial) {
   const out = {};
   for (const key of PRODUCT_FIELDS) {
@@ -142,14 +150,14 @@ async function callTool(name, args) {
     let query = db.collection("products");
     if (typeof args.category === "string" && args.category.trim()) query = query.where("category", "==", args.category.trim());
     const snap = await query.limit(limit).get();
-    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    return snap.docs.map(d => safeProduct(d.id, d.data()));
   }
   if (name === "product_get") {
     const id = String(args.id || "").trim();
     if (!id || id.length > 128) throw new Error("Invalid product ID");
     const snap = await db.collection("products").doc(id).get();
     if (!snap.exists) throw new Error("Product not found");
-    return { id: snap.id, ...snap.data() };
+    return safeProduct(snap.id, snap.data());
   }
   if (name === "product_create") {
     const data = validateProduct(args, false);
