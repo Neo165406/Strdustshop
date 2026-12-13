@@ -16,6 +16,10 @@
       "destination": "/api/sitemap"
     },
     {
+      "source": "/shop.html",
+      "destination": "/api/shop-page"
+    },
+    {
       "source": "/category/:category",
       "destination": "/api/category?category=:category"
     },
@@ -51,6 +55,9 @@
     },
     "api/home-page.js": {
       "includeFiles": "templates/index.html"
+    },
+    "api/shop-page.js": {
+      "includeFiles": "shop.html"
     }
   }
 }
