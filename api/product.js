@@ -230,6 +230,8 @@ module.exports = async (req, res) => {
       /<script type="application\/ld\+json" id="productSchema"><\/script>/,
       `<script type="application/ld+json" id="productSchema">${JSON.stringify(schema)}</script>`
     );
+    const productPayload = JSON.stringify(p).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
+    html = html.replace("</head>", '<script type="application/json" id="productData">' + productPayload + '</script></head>');
 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     // Cache at the edge for 30 min, serve stale for a day while revalidating —
