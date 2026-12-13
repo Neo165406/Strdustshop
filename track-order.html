@@ -128,6 +128,12 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>`).join("")}</div>`;
   }
 
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+  }
+
   let lastOrder = null;
   function renderOrder(order) {
     lastOrder = order;
@@ -150,7 +156,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <div class="result-items">
           ${order.items.map(item => `
             <div class="result-item-row">
-              <span>${item.name} × ${item.qty}</span>
+              <span>${escapeHtml(item.name)} × ${Number(item.qty) || 0}</span>
               <span style="font-family:var(--font-mono);">${formatTaka(item.qty * item.price)}</span>
             </div>`).join("")}
           <div class="summary-row total" style="margin-top:10px;">
