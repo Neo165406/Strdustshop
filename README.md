@@ -27,9 +27,11 @@ Checkout এখন browser-এর পাঠানো price বিশ্বাস
 
 Velmora-তে যেভাবে `admin` / `velmora2026` হার্ডকোড করা ছিল, এখানে সেটা নেই — আসল Firebase Authentication ব্যবহার হচ্ছে, তাই পাসওয়ার্ড কোডে কোথাও লেখা নেই।
 
-## ৪. imgbb (প্রোডাক্ট ছবি হোস্টিং)
-1. api.imgbb.com থেকে ফ্রি API key নিন
-2. `js/firebase-config.js` এ `IMGBB_API_KEY` বসান
+## ৪. ImgBB image hosting (server-side)
+1. ImgBB dashboard থেকে নতুন API key তৈরি করুন। আগের client-side key প্রকাশিত হয়ে থাকতে পারে, তাই সেটি revoke করুন।
+2. Vercel → Project → Settings → Environment Variables-এ `IMGBB_API_KEY` যোগ করুন (Production, Preview ও Development environment প্রয়োজন অনুযায়ী)।
+3. `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL` এবং `FIREBASE_PRIVATE_KEY`-ও সেট থাকতে হবে।
+4. Hero image upload এখন `/api/upload-image` দিয়ে যায়; Firebase ID token যাচাই করে নির্দিষ্ট Admin UID-কে অনুমতি দেয়। সর্বোচ্চ ফাইল সাইজ 2.5 MB। API key browser code-এ রাখা যাবে না।
 
 ## ৫. Netlify-তে ডিপ্লয়
 পুরো `strdust` ফোল্ডারটা Netlify-তে drag-and-drop করুন, অথবা GitHub রিপোতে পুশ করে কানেক্ট করুন — Velmora যেভাবে করেছেন ঠিক সেভাবেই।
