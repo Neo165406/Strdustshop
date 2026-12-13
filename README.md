@@ -88,6 +88,6 @@ Vercel → Project → Settings → Environment Variables-এ variables যো�
 MCP endpoint-এ প্রতিটি request-এ `Authorization: Bearer <MCP_ACCESS_TOKEN>` আবশ্যক। Product write operation allowlisted field-এ সীমাবদ্ধ; delete tool নেই।
 
 ### ChatGPT-তে সংযোগ
-ChatGPT-এর Settings → Connectors / Apps-এ custom MCP connector যোগ করার সুবিধা থাকলে server URL দিন: `https://YOUR-DOMAIN/api/mcp` এবং Bearer token authentication configure করুন। Connector availability ও custom MCP support আপনার ChatGPT plan/workspace settings-এর ওপর নির্ভর করতে পারে।
+ChatGPT-এর web app-এ Plugins / Apps থেকে custom MCP server যোগ করার সুবিধা থাকলে server URL দিন: `https://YOUR-DOMAIN/api/mcp` এবং Bearer token authentication configure করুন। OpenAI-এর বর্তমান Help Center অনুযায়ী custom MCP server connection ChatGPT Business ও Enterprise/Edu workspace-এ সমর্থিত; Free account-এ এই custom connection option নাও থাকতে পারে। Mobile app থেকেও custom MCP connection setup সমর্থিত নয়।
 
 প্রথমে Vercel deployment এবং authenticated MCP handshake পরীক্ষা করুন। Firebase Rules, Vercel variables ও live data operation আলাদাভাবে verify না করা পর্যন্ত production connection সম্পূর্ণ হয়েছে বলে ধরে নেবেন না।
