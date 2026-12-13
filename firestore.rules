@@ -45,7 +45,7 @@ service cloud.firestore {
     }
 
     match /orders/{orderId} {
-      // Customers can submit COD orders, but cannot read or modify them.
+      // Customers cannot directly read or write order documents.
       // Public tracking is handled by /api/track-order and requires invoice + phone.
       // Order writes go through the Admin-SDK API, which recalculates prices.
       allow create, update, delete: if isAdmin();
