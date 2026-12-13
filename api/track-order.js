@@ -1,0 +1,70 @@
+const admin = require("firebase-admin");
+
+function getFirestore() {
+  const projectId = process.env.FIREBASE_PROJECT_ID;
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+  const privateKey = process.env.FIREBASE_PRIVATE_KEY;
+
+  if (!projectId || !clientEmail || !privateKey) {
+    throw new Error("Firebase Admin environment variables are not configured");
+  }
+
+  if (!admin.apps.length) {
+    admin.initializeApp({
+      credential: admin.credential.cert({
+        projectId,
+        clientEmail,
+        privateKey: privateKey.replace(/\\n/g, "\n"),
+      }),
+    });
+  }
+
+  return admin.firestore();
+}
+
+module.exports = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const invoice = String(req.body?.invoice || "").trim().toUpperCase();
+  const phone = String(req.body?.phone || "").replace(/\\D/g, "");
+
+  if (!/^SD-[0-9]{6}-[0-9]{4}$/.test(invoice) || !/^01[0-9]{9}$/.test(phone)) {
+    return res.status(400).json({ error: "Invalid invoice or phone number" });
+  }
+
+  try {
+    const db = getFirestore();
+    const snapshot = await db.collection("orders")
+      .where("invoiceNumber", "==", invoice)
+      .limit(1)
+      .get();
+
+    if (snapshot.empty) return res.status(404).json({ error: "Order not found" });
+
+    const order = snapshot.docs[0].data();
+    if (String(order.phone || "").replace(/\\D/g, "") !== phone) {
+      return res.status(404).json({ error: "Order not found" });
+    }
+
+    // Never expose customer name, full phone, address, or private notes publicly.
+    return res.status(200).json({
+      invoiceNumber: order.invoiceNumber,
+      status: order.status,
+      items: Array.isArray(order.items) ? order.items.map(item => ({
+        name: String(item.name || ""),
+        qty: Number(item.qty || 0),
+        price: Number(item.price || 0)
+      })) : [],
+      total: Number(order.total || 0)
+    });
+  } catch (error) {
+    console.error("Order tracking failed:", error.message);
+    return res.status(500).json({ error: "Unable to track order right now" });
+  }
+};
