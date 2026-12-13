@@ -152,15 +152,21 @@ document.addEventListener("DOMContentLoaded", () => {
   let selectedSize = null;
   let selectedMlVariant = null; // { ml, price }
 
+  function optimizedProductImage(src, width = 960) {
+    try { const parsed = new URL(String(src || "")); if (parsed.protocol !== "https:" || parsed.hostname !== "i.ibb.co") return src; return "/api/image?url=" + encodeURIComponent(parsed.href) + "&w=" + width; } catch (_) { return src; }
+  }
+  function productImageSrcSet(src) {
+    try { const parsed = new URL(String(src || "")); if (parsed.protocol !== "https:" || parsed.hostname !== "i.ibb.co") return ""; return [320,480,640,800,960,1200].map(width => optimizedProductImage(parsed.href,width) + " " + width + "w").join(", "); } catch (_) { return ""; }
+  }
   function renderGallery(images, name) {
     const main = document.getElementById("galleryMain");
     const thumbs = document.getElementById("galleryThumbs");
     main.classList.remove("skeleton");
     if (!images.length) { main.innerHTML = ""; thumbs.innerHTML = ""; return; }
-    main.innerHTML = `<img src="${images[0]}" alt="${name}">`;
-    thumbs.innerHTML = images.map((img, i) => `<img src="${img}" alt="${name} — thumbnail ${i + 1}" class="${i === 0 ? "active" : ""}" data-i="${i}">`).join("");
+    main.innerHTML = `<img src="${optimizedProductImage(images[0], 960)}"${productImageSrcSet(images[0]) ? ` srcset="${productImageSrcSet(images[0])}" sizes="(max-width: 860px) 100vw, 50vw"` : ""} alt="${name}" width="960" height="960" loading="eager" fetchpriority="high" decoding="async">`;
+    thumbs.innerHTML = images.map((img, i) => `<img src="${optimizedProductImage(img, 320)}" alt="${name} — thumbnail ${i + 1}" width="68" height="68" loading="lazy" decoding="async" class="${i === 0 ? "active" : ""}" data-i="${i}">`).join("");
     thumbs.querySelectorAll("img").forEach(t => t.addEventListener("click", () => {
-      main.innerHTML = `<img src="${images[t.dataset.i]}" alt="${name}">`;
+      main.innerHTML = `<img src="${optimizedProductImage(images[t.dataset.i], 960)}"${productImageSrcSet(images[t.dataset.i]) ? ` srcset="${productImageSrcSet(images[t.dataset.i])}" sizes="(max-width: 860px) 100vw, 50vw"` : ""} alt="${name}" width="960" height="960" loading="eager" fetchpriority="high" decoding="async">`;
       thumbs.querySelectorAll("img").forEach(x => x.classList.remove("active"));
       t.classList.add("active");
     }));
@@ -381,13 +387,18 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     try {
-      const doc = await db.collection("products").doc(productId).get();
-      if (!doc.exists) {
+      const embedded = document.getElementById("productData");
+      let product = embedded ? JSON.parse(embedded.textContent || "null") : null;
+      if (!product) {
+        const doc = await db.collection("products").doc(productId).get();
+        if (!doc.exists) {
         const notFoundLabel2 = lang === "en" ? "Product not found" : "প্রোডাক্ট পাওয়া যায়নি";
         document.getElementById("pdInfo").innerHTML = `<div class="empty-state"><h3>${notFoundLabel2}</h3><p><a href="/shop.html">${viewAll}</a></p></div>`;
-        return;
+          return;
+        }
+        product = { id: doc.id, ...doc.data() };
       }
-      currentProduct = { id: doc.id, ...doc.data() };
+      currentProduct = product;
       renderGallery(currentProduct.images || [], currentProduct.name);
       renderInfo(currentProduct);
       loadRelated(currentProduct.category, currentProduct.id);

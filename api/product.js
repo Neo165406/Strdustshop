@@ -230,11 +230,13 @@ module.exports = async (req, res) => {
       /<script type="application\/ld\+json" id="productSchema"><\/script>/,
       `<script type="application/ld+json" id="productSchema">${JSON.stringify(schema)}</script>`
     );
+    const productPayload = JSON.stringify(p).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
+    html = html.replace("</head>", '<script type="application/json" id="productData">' + productPayload + '</script></head>');
 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     // Cache at the edge for 30 min, serve stale for a day while revalidating —
     // same pattern as api/sitemap.js
-    res.setHeader("Cache-Control", "public, s-maxage=1800, stale-while-revalidate=86400");
+    res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
     res.status(200).send(html);
   } catch (err) {
     console.error("Product meta render failed:", err);

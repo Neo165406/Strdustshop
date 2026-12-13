@@ -88,12 +88,25 @@ function productKeywords(p) {
   return [p.name, ...en.slice(0, 4), ...bn.slice(0, 2), "StrDust"];
 }
 
+function optimizedImageUrl(src, width = 640) {
+  try { const parsed = new URL(String(src || "")); if (parsed.protocol !== "https:" || parsed.hostname !== "i.ibb.co") return src; return "/api/image?url=" + encodeURIComponent(parsed.href) + "&w=" + width; } catch (_) { return src; }
+}
+function optimizedImageSrcSet(src) {
+  try { const parsed = new URL(String(src || "")); if (parsed.protocol !== "https:" || parsed.hostname !== "i.ibb.co") return ""; return [320,480,640,800,960,1200].map(width => optimizedImageUrl(parsed.href,width) + " " + width + "w").join(", "); } catch (_) { return ""; }
+}
 const PRODUCT_LIST_CACHE_TTL = 30000;
 const productListCache = new Map();
 
 async function fetchProducts({ category = null, sort = "new", max = 60, query = "" } = {}) {
+  if (!productListCache.has("__all__") && Array.isArray(window.__STRDUST_INITIAL_PRODUCTS__)) {
+    productListCache.set("__all__", { promise: Promise.resolve(window.__STRDUST_INITIAL_PRODUCTS__), expiresAt: Date.now() + PRODUCT_LIST_CACHE_TTL });
+  }
   const cacheKey = category || "__all__";
   let cached = productListCache.get(cacheKey);
+  if (!cached && category && productListCache.has("__all__")) {
+    cached = { promise: productListCache.get("__all__").promise.then(all => all.filter(p => p.category === category)), expiresAt: productListCache.get("__all__").expiresAt };
+    productListCache.set(cacheKey, cached);
+  }
   if (!cached || cached.expiresAt <= Date.now()) {
     let ref = db.collection("products");
     if (category) ref = ref.where("category", "==", category);
@@ -148,7 +161,7 @@ function productCardHTML(p, index = 99) {
   return `
     <a href="${productUrl(p)}" class="card">
       <div class="card-media">
-        ${img ? `<img src="${img}" alt="${p.name}" loading="${index < 2 ? "eager" : "lazy"}" decoding="async"${index < 2 ? ' fetchpriority="high"' : ""}>` : `<div class="skeleton" style="position:absolute;inset:0;"></div>`}
+        ${img ? `<img src="${optimizedImageUrl(img, index < 2 ? 640 : 480)}"${optimizedImageSrcSet(img) ? ` srcset="${optimizedImageSrcSet(img)}" sizes="(max-width: 640px) 50vw, 25vw"` : ""} alt="${p.name}" loading="${index < 2 ? "eager" : "lazy"}" decoding="async"${index < 2 ? ' fetchpriority="high"' : ""}>` : `<div class="skeleton" style="position:absolute;inset:0;"></div>`}
         ${out ? `<span class="badge badge-out">${outLabel}</span>` : hasDiscount ? `<span class="badge badge-aqua">${saleLabel}</span>` : ""}
         <span class="card-quickadd" onclick="event.preventDefault(); event.stopPropagation(); quickAdd('${p.id}')" aria-label="${addLabel}">+</span>
       </div>
