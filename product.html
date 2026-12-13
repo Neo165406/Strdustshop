@@ -164,7 +164,7 @@ document.addEventListener("DOMContentLoaded", () => {
     main.classList.remove("skeleton");
     if (!images.length) { main.innerHTML = ""; thumbs.innerHTML = ""; return; }
     main.innerHTML = `<img src="${optimizedProductImage(images[0], 960)}"${productImageSrcSet(images[0]) ? ` srcset="${productImageSrcSet(images[0])}" sizes="(max-width: 860px) 100vw, 50vw"` : ""} alt="${name}" width="960" height="960" loading="eager" fetchpriority="high" decoding="async">`;
-    thumbs.innerHTML = images.map((img, i) => `<img src="${optimizedProductImage(img, 160)}" alt="${name} — thumbnail ${i + 1}" width="68" height="68" loading="lazy" decoding="async" class="${i === 0 ? "active" : ""}" data-i="${i}">`).join("");
+    thumbs.innerHTML = images.map((img, i) => `<img src="${optimizedProductImage(img, 320)}" alt="${name} — thumbnail ${i + 1}" width="68" height="68" loading="lazy" decoding="async" class="${i === 0 ? "active" : ""}" data-i="${i}">`).join("");
     thumbs.querySelectorAll("img").forEach(t => t.addEventListener("click", () => {
       main.innerHTML = `<img src="${optimizedProductImage(images[t.dataset.i], 960)}"${productImageSrcSet(images[t.dataset.i]) ? ` srcset="${productImageSrcSet(images[t.dataset.i])}" sizes="(max-width: 860px) 100vw, 50vw"` : ""} alt="${name}" width="960" height="960" loading="eager" fetchpriority="high" decoding="async">`;
       thumbs.querySelectorAll("img").forEach(x => x.classList.remove("active"));
