@@ -68,7 +68,10 @@
     <h1 style="font-size:clamp(24px,3.4vw,32px);margin:8px 0 0;" data-bn="আপনার অর্ডার ট্র্যাক করুন" data-en="Track Your Order">আপনার অর্ডার ট্র্যাক করুন</h1>
     <p data-bn="চেকআউটের পর পাওয়া ইনভয়েস নাম্বারটি দিন" data-en="Enter the invoice number you got after checkout">চেকআউটের পর পাওয়া ইনভয়েস নাম্বারটি দিন</p>
     <div class="track-input-row">
-      <input type="text" id="invoiceInput" placeholder="SD-260806-1234">
+      <input type="text" id="invoiceInput" placeholder="SD-261214-12345678" autocomplete="off" aria-label="Invoice number">
+    </div>
+    <div class="track-input-row">
+      <input type="tel" id="phoneInput" placeholder="অর্ডারের মোবাইল নম্বর (01XXXXXXXXX)" autocomplete="tel" aria-label="Phone number">
       <button class="btn btn-aqua" id="trackBtn" data-bn="খুঁজুন" data-en="Search">খুঁজুন</button>
     </div>
   </div>
@@ -125,6 +128,12 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>`).join("")}</div>`;
   }
 
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+  }
+
   let lastOrder = null;
   function renderOrder(order) {
     lastOrder = order;
@@ -147,34 +156,40 @@ document.addEventListener("DOMContentLoaded", () => {
         <div class="result-items">
           ${order.items.map(item => `
             <div class="result-item-row">
-              <span>${item.name} × ${item.qty}</span>
+              <span>${escapeHtml(item.name)} × ${Number(item.qty) || 0}</span>
               <span style="font-family:var(--font-mono);">${formatTaka(item.qty * item.price)}</span>
             </div>`).join("")}
           <div class="summary-row total" style="margin-top:10px;">
             <span>${totalLabel}</span><span class="value">${formatTaka(order.total)}</span>
           </div>
         </div>
-        <div class="result-addr">
-          📍 ${order.customerName} · ${order.phone}<br>${order.address}, ${order.city}
-        </div>
+        <p class="field-hint" style="margin-top:16px;">${lang === "en" ? "Order details are verified using your invoice and phone number. Personal address details are kept private." : "ইনভয়েস ও মোবাইল নম্বর যাচাই করে অর্ডার দেখানো হয়েছে। ব্যক্তিগত ঠিকানা গোপন রাখা হয়েছে।"}</p>
       </div>`;
   }
 
   async function trackOrder() {
     const lang = currentLang();
     const invoice = document.getElementById("invoiceInput").value.trim().toUpperCase();
-    if (!invoice) return;
+    const phone = document.getElementById("phoneInput").value.trim();
+    if (!invoice || !phone) {
+      showToast(lang === "en" ? "Enter invoice and phone number" : "ইনভয়েস ও মোবাইল নম্বর দিন");
+      return;
+    }
     document.getElementById("orderResult").classList.add("hidden");
     document.getElementById("notFound").classList.add("hidden");
     const btn = document.getElementById("trackBtn");
     btn.disabled = true;
     btn.innerHTML = `<span class="spinner"></span>`;
     try {
-      const snap = await db.collection("orders").where("invoiceNumber", "==", invoice).limit(1).get();
-      if (snap.empty) {
+      const response = await fetch("/api/track-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ invoice, phone })
+      });
+      if (!response.ok) {
         document.getElementById("notFound").classList.remove("hidden");
       } else {
-        renderOrder(snap.docs[0].data());
+        renderOrder(await response.json());
       }
     } catch (e) {
       document.getElementById("notFound").classList.remove("hidden");
@@ -185,13 +200,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("trackBtn").addEventListener("click", trackOrder);
   document.getElementById("invoiceInput").addEventListener("keydown", (e) => { if (e.key === "Enter") trackOrder(); });
+  document.getElementById("phoneInput").addEventListener("keydown", (e) => { if (e.key === "Enter") trackOrder(); });
 
   document.addEventListener("languagechange", () => {
     if (lastOrder) renderOrder(lastOrder);
   });
 
   const preset = new URLSearchParams(location.search).get("invoice");
-  if (preset) { document.getElementById("invoiceInput").value = preset; trackOrder(); }
+  if (preset) document.getElementById("invoiceInput").value = preset;
 });
 </script>
 <script defer src="mobile-menu.js"></script>

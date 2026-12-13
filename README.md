@@ -5,33 +5,21 @@
 ## ১. Firebase প্রজেক্ট বানান
 1. console.firebase.google.com → নতুন প্রজেক্ট (যেমন "strdust")
 2. প্রজেক্টের ভেতরে একটা Web App যোগ করুন → যে config অবজেক্ট দেবে সেটা কপি করুন
-3. `js/firebase-config.js` ফাইলে `firebaseConfig` এর ভেতরে সেই ভ্যালুগুলো বসান
+3. `firebase-config.js` ফাইলে `firebaseConfig` এর ভেতরে সেই ভ্যালুগুলো বসান
 
 ## ২. Firestore চালু করুন
-Firestore Database → Create database → production mode-এ শুরু করুন। এরপর **Rules** ট্যাবে গিয়ে এটা বসান:
+Firestore Database → Create database → Production mode-এ শুরু করুন।
 
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /products/{productId} {
-      allow read: if true;
-      allow write: if request.auth != null;
-    }
-    match /orders/{orderId} {
-      allow create: if true;
-      allow read, update, delete: if request.auth != null;
-    }
-    match /slides/{slideId} {
-      allow read: if true;
-      allow write: if request.auth != null;
-    }
-  }
-}
-```
+**গুরুত্বপূর্ণ:** পুরোনো permissive rules (`allow read, write: if true`) ব্যবহার করবেন না। এই repository-র `firestore.rules` ফাইলটি Firebase Console → Firestore Database → Rules-এ প্রকাশ করুন। এতে:
+- Products ও Slides সবাই দেখতে পারবে; শুধু নির্দিষ্ট Admin UID লিখতে পারবে।
+- Homepage settings public read, admin-only write।
+- Orders public read/write বন্ধ; checkout `/api/create-order` ব্যবহার করে, যেখানে server-side product price যাচাই করে order তৈরি হয়। Admin সেগুলো দেখতে/পরিবর্তন করতে পারবে।
+- Contact messages validated create; শুধু Admin পড়তে/পরিবর্তন করতে পারবে।
+- অন্য সব collection ডিফল্টভাবে deny।
 
-এতে যে কেউ প্রোডাক্ট দেখতে পারবে আর অর্ডার বসাতে পারবে, কিন্তু প্রোডাক্ট এডিট বা অর্ডার স্ট্যাটাস বদলাতে পারবে শুধু লগইন করা অ্যাডমিন।
+Admin UID Rules-এ নির্দিষ্ট করা আছে। অন্য Firebase project-এ deploy করলে ওই UID অবশ্যই নিজের Admin account-এর UID দিয়ে বদলাবেন।
 
+Checkout এখন browser-এর পাঠানো price বিশ্বাস করে না; `/api/create-order` Firestore-এর বর্তমান product price নিয়ে total হিসাব করে। Order tracking invoice number + অর্ডারের mobile number যাচাই করে `/api/track-order` endpoint ব্যবহার করে। Endpoint-এর জন্য Vercel environment variables `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` configure থাকতে হবে (SEO serverless API-গুলোর মতোই)।
 ## ৩. Authentication চালু করুন (অ্যাডমিন লগইন)
 1. Authentication → Sign-in method → **Email/Password** চালু করুন
 2. Authentication → Users → একটা ইউজার বানান (আপনার ইমেইল + একটা শক্ত পাসওয়ার্ড)
