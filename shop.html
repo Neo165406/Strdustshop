@@ -216,7 +216,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function loadShop() {
     const grid = document.getElementById("shopGrid");
-    renderSkeletons(grid, 8);
+    if (grid.dataset.serverRendered === "true") grid.dataset.serverRendered = "false";
+    else renderSkeletons(grid, 8);
     const emptyMsg = currentLang() === "en"
       ? "No products in this category yet — add some from the admin panel."
       : "এই ক্যাটাগরিতে এখনো প্রোডাক্ট যোগ হয়নি — অ্যাডমিন প্যানেল থেকে যোগ করুন।";
