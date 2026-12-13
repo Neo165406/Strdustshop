@@ -47,46 +47,9 @@ service cloud.firestore {
     match /orders/{orderId} {
       // Customers can submit COD orders, but cannot read or modify them.
       // Public tracking is handled by /api/track-order and requires invoice + phone.
-      allow create: if
-        request.resource.data.keys().hasOnly([
-          "invoiceNumber", "customerName", "phone", "city", "address",
-          "note", "items", "subtotal", "deliveryFee", "total",
-          "paymentMethod", "status", "createdAt"
-        ])
-        && request.resource.data.keys().hasAll([
-          "invoiceNumber", "customerName", "phone", "city", "address",
-          "note", "items", "subtotal", "deliveryFee", "total",
-          "paymentMethod", "status", "createdAt"
-        ])
-        && request.resource.data.invoiceNumber is string
-        && request.resource.data.invoiceNumber.matches("^SD-[0-9]{6}-[0-9]{4}$")
-        && request.resource.data.customerName is string
-        && request.resource.data.customerName.size() >= 2
-        && request.resource.data.customerName.size() <= 100
-        && request.resource.data.phone is string
-        && request.resource.data.phone.matches("^01[0-9]{9}$")
-        && request.resource.data.city is string
-        && request.resource.data.city.size() >= 2
-        && request.resource.data.city.size() <= 80
-        && request.resource.data.address is string
-        && request.resource.data.address.size() >= 6
-        && request.resource.data.address.size() <= 500
-        && request.resource.data.note is string
-        && request.resource.data.note.size() <= 500
-        && request.resource.data.items is list
-        && request.resource.data.items.size() >= 1
-        && request.resource.data.items.size() <= 20
-        && request.resource.data.subtotal is number
-        && request.resource.data.subtotal >= 0
-        && request.resource.data.deliveryFee is number
-        && request.resource.data.deliveryFee >= 0
-        && request.resource.data.total is number
-        && request.resource.data.total == request.resource.data.subtotal + request.resource.data.deliveryFee
-        && request.resource.data.paymentMethod == "COD"
-        && request.resource.data.status == "pending"
-        && request.resource.data.createdAt == request.time;
+      // Order writes go through the Admin-SDK API, which recalculates prices.
+      allow create, update, delete: if isAdmin();
       allow read: if isAdmin();
-      allow update, delete: if isAdmin();
     }
 
     // Deny every collection not explicitly listed above.
