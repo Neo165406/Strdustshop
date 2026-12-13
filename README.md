@@ -13,13 +13,13 @@ Firestore Database → Create database → Production mode-এ শুরু ক�
 **গুরুত্বপূর্ণ:** পুরোনো permissive rules (`allow read, write: if true`) ব্যবহার করবেন না। এই repository-র `firestore.rules` ফাইলটি Firebase Console → Firestore Database → Rules-এ প্রকাশ করুন। এতে:
 - Products ও Slides সবাই দেখতে পারবে; শুধু নির্দিষ্ট Admin UID লিখতে পারবে।
 - Homepage settings public read, admin-only write।
-- Orders public read বন্ধ; checkout order তৈরি করতে পারবে, Admin সেগুলো দেখতে/পরিবর্তন করতে পারবে।
+- Orders public read/write বন্ধ; checkout `/api/create-order` ব্যবহার করে, যেখানে server-side product price যাচাই করে order তৈরি হয়। Admin সেগুলো দেখতে/পরিবর্তন করতে পারবে।
 - Contact messages validated create; শুধু Admin পড়তে/পরিবর্তন করতে পারবে।
 - অন্য সব collection ডিফল্টভাবে deny।
 
 Admin UID Rules-এ নির্দিষ্ট করা আছে। অন্য Firebase project-এ deploy করলে ওই UID অবশ্যই নিজের Admin account-এর UID দিয়ে বদলাবেন।
 
-Order tracking এখন invoice number + অর্ডারের mobile number যাচাই করে `/api/track-order` endpoint ব্যবহার করে। Endpoint-এর জন্য Vercel environment variables `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` configure থাকতে হবে (SEO serverless API-গুলোর মতোই)।
+Checkout এখন browser-এর পাঠানো price বিশ্বাস করে না; `/api/create-order` Firestore-এর বর্তমান product price নিয়ে total হিসাব করে। Order tracking invoice number + অর্ডারের mobile number যাচাই করে `/api/track-order` endpoint ব্যবহার করে। Endpoint-এর জন্য Vercel environment variables `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` configure থাকতে হবে (SEO serverless API-গুলোর মতোই)।
 ## ৩. Authentication চালু করুন (অ্যাডমিন লগইন)
 1. Authentication → Sign-in method → **Email/Password** চালু করুন
 2. Authentication → Users → একটা ইউজার বানান (আপনার ইমেইল + একটা শক্ত পাসওয়ার্ড)
