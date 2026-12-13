@@ -30,7 +30,7 @@ function makeInvoiceNumber() {
     day: "2-digit",
   }).formatToParts(new Date());
   const part = type => parts.find(item => item.type === type)?.value || "00";
-  return `SD-${part("year")}${part("month")}${part("day")}-${crypto.randomInt(1000, 10000)}`;
+  return `SD-${part("year")}${part("month")}${part("day")}-${crypto.randomInt(10000000, 100000000)}`;
 }
 
 module.exports = async (req, res) => {
