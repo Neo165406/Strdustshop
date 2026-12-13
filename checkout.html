@@ -153,27 +153,22 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.disabled = true;
     btn.innerHTML = `<span class="spinner"></span> ${lang === "en" ? "Placing order..." : "অর্ডার হচ্ছে..."}`;
 
-    const subtotal = getCartTotal();
-    const invoiceNumber = generateInvoiceNumber();
-
-    const order = {
-      invoiceNumber,
-      customerName: name,
-      phone,
-      city,
-      address,
-      note,
-      items: cart,
-      subtotal,
-      deliveryFee: DELIVERY_FEE,
-      total: subtotal + DELIVERY_FEE,
-      paymentMethod: "COD",
-      status: "pending",
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    };
-
     try {
-      await db.collection("orders").add(order);
+      const response = await fetch("/api/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: name,
+          phone,
+          city,
+          address,
+          note,
+          items: cart.map(item => ({ id: item.id, qty: item.qty }))
+        })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Order could not be submitted");
+      const invoiceNumber = result.invoiceNumber;
       clearCart();
       document.getElementById("checkoutForm").classList.add("hidden");
       document.getElementById("invoiceCodeOut").textContent = invoiceNumber;
