@@ -63,3 +63,31 @@ strdust/
 - হোমপেজ স্লাইডারের জন্য কাস্টম স্লাইড — Firestore-এ `slides` কালেকশনে ডকুমেন্ট বানালেই (`image`, `eyebrow`, `title`, `order` ফিল্ড দিয়ে) ডিফল্ট স্লাইড বাদ দিয়ে সেগুলো দেখাবে
 - bKash/Nagad-এর মতো অনলাইন পেমেন্ট — এখন শুধু COD আছে
 - স্টক ০ হয়ে গেলে অটো "আউট অফ স্টক" — বেসিক স্ট্রাকচার আছে, চাইলে চেকআউটে স্টক ভ্যালিডেশন যোগ করা যায়
+
+
+## ৭. ChatGPT MCP Connector (Firestore Admin)
+
+এই repository-তে authenticated MCP endpoint আছে: `POST https://YOUR-DOMAIN/api/mcp`। এটি Streamable HTTP-এর stateless JSON-RPC interface ব্যবহার করে।
+
+### Vercel Environment Variables
+আগের Firebase Admin variables-এর পাশাপাশি একটি দীর্ঘ, random secret যোগ করুন:
+- `FIREBASE_PROJECT_ID`
+- `FIREBASE_CLIENT_EMAIL`
+- `FIREBASE_PRIVATE_KEY`
+- `MCP_ACCESS_TOKEN` — কমপক্ষে 32 bytes-এর random secret; এটি কাউকে বা chat prompt-এ দেবেন না।
+
+Vercel → Project → Settings → Environment Variables-এ variables যোগ করে নতুন deployment দিন। Firebase service-account private key কখনো GitHub-এ commit করবেন না।
+
+### Available MCP tools
+- `products_list` — catalogue থেকে সর্বোচ্চ ৫০টি product দেখুন
+- `product_get` — ID দিয়ে product দেখুন
+- `product_create` — নতুন product তৈরি করুন
+- `product_update` — product-এর অনুমোদিত field update করুন
+- `orders_summary` — order count ও status অনুযায়ী aggregate sales; customer ব্যক্তিগত তথ্য ফেরত দেয় না
+
+MCP endpoint-এ প্রতিটি request-এ `Authorization: Bearer <MCP_ACCESS_TOKEN>` আবশ্যক। Product write operation allowlisted field-এ সীমাবদ্ধ; delete tool নেই।
+
+### ChatGPT-তে সংযোগ
+ChatGPT-এর web app-এ Plugins / Apps থেকে custom MCP server যোগ করার সুবিধা থাকলে server URL দিন: `https://YOUR-DOMAIN/api/mcp` এবং Bearer token authentication configure করুন। OpenAI-এর বর্তমান Help Center অনুযায়ী custom MCP server connection ChatGPT Business ও Enterprise/Edu workspace-এ সমর্থিত; Free account-এ এই custom connection option নাও থাকতে পারে। Mobile app থেকেও custom MCP connection setup সমর্থিত নয়।
+
+প্রথমে Vercel deployment এবং authenticated MCP handshake পরীক্ষা করুন। Firebase Rules, Vercel variables ও live data operation আলাদাভাবে verify না করা পর্যন্ত production connection সম্পূর্ণ হয়েছে বলে ধরে নেবেন না।
