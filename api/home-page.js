@@ -71,14 +71,14 @@ function card(p,i) {
 function tile(c,products) {
   const p=products.find(x=>x.category===c.id&&Array.isArray(x.images)&&x.images.some(Boolean));
   const img=p&&p.images.find(Boolean);
-  return '<a class="category-image-tile" href="/category/'+c.id+'">'+(img?'<img src="'+esc(imageUrl(img,480))+'"'+(imageSrcSet(img)?' srcset="'+esc(imageSrcSet(img))+'" sizes="(max-width: 640px) 45vw, 25vw"':'')+' alt="'+esc(c.label)+' at StrDust" loading="lazy" decoding="async">:'<span class="category-fallback">'+c.icon+'</span>')+
+  return '<a class="category-image-tile" href="/category/'+c.id+'">'+(img?'<img src="'+esc(imageUrl(img,480))+'"'+(imageSrcSet(img)?' srcset="'+esc(imageSrcSet(img))+'" sizes="(max-width: 640px) 45vw, 25vw"':'')+' alt="'+esc(c.label)+' at StrDust" loading="lazy" decoding="async">':'<span class="category-fallback">'+c.icon+'</span>')+
     '<span class="category-tile-shade"><span class="category-tile-label">'+c.bn+'</span><span class="category-tile-arrow">↗</span></span></a>';
 }
 function carousel(slides) {
   if (!slides.length) return "";
   const list=slides.slice(0,10);
   return '<div class="peek-carousel" aria-label="Featured collections carousel"><div class="peek-track">'+list.map((s,i)=>
-    '<a class="peek-slide'+(i===0?' is-active':'')+'" href="'+esc(s.link||"/shop.html")+'" aria-label="'+esc(s.title||"StrDust collection")+'"><img src="'+esc(s.image)+'" alt="'+esc(s.title||"StrDust collection")+'" '+(i===0?'loading="eager" fetchpriority="high"':'loading="lazy"')+' decoding="async"></a>'
+    '<a class="peek-slide'+(i===0?' is-active':'')+'" href="'+esc(s.link||"/shop.html")+'" aria-label="'+esc(s.title||"StrDust collection")+'"><img src="'+esc(imageUrl(s.image,1200))+'"'+(imageSrcSet(s.image)?' srcset="'+esc(imageSrcSet(s.image))+'" sizes="(max-width: 768px) 100vw, 60vw"':'')+' alt="'+esc(s.title||"StrDust collection")+'" '+(i===0?'loading="eager" fetchpriority="high"':'loading="lazy"')+' decoding="async"></a>'
   ).join("")+'</div><button class="peek-arrow prev" type="button" aria-label="Previous slide">‹</button><button class="peek-arrow next" type="button" aria-label="Next slide">›</button><span class="peek-count">01 / '+String(list.length).padStart(2,"0")+'</span></div>';
 }
 function safeJson(v) { return JSON.stringify(v).replace(/</g,"\\u003c").replace(/>/g,"\\u003e").replace(/&/g,"\\u0026"); }
