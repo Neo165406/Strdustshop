@@ -158,9 +158,12 @@ module.exports = async (req, res) => {
     const firstImage = visibleProducts.find(product => Array.isArray(product.images) && product.images[0]);
     if (firstImage) {
       const preloadUrl = optimizedImageUrl(firstImage.images[0], 640);
+      const preloadSrcSet = optimizedImageSrcSet(firstImage.images[0]);
       html = html.replace("</head>",
-        '<link rel="preload" as="image" href="' + escapeHtml(preloadUrl) +
-        '" fetchpriority="high"></head>');
+        '<link rel="preload" as="image" href="' + escapeHtml(preloadUrl) + '"' +
+        (preloadSrcSet ? ' imagesrcset="' + escapeHtml(preloadSrcSet) +
+          '" imagesizes="(max-width: 760px) 50vw, 33vw"' : "") +
+        ' fetchpriority="high"></head>');
     }
 
     html = html.replace(
