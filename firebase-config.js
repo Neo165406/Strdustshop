@@ -16,10 +16,7 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 const auth = firebase.auth();
 
-/* imgbb — used by the admin panel to host product photos.
-   Get a free key at api.imgbb.com, paste it here. */
-const IMGBB_API_KEY = "867905756e321b49b3863490c9714674";
-
+/* Image uploads are handled by the authenticated server endpoint. */
 /* The categories StrDust sells. Adding a new one later? Add it here —
    every page (nav, filters, admin dropdown) reads from this one list. */
 const CATEGORIES = [
