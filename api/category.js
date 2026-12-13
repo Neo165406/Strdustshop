@@ -86,7 +86,7 @@ module.exports = async (req, res) => {
     }
     const products = matchingDocs.map(doc => ({ id: doc.id, ...doc.data() }));
     const cards = products.map(p => {
-      const image = p.images && p.images[0] ? '<img src="' + escapeHtml(optimizedImageUrl(p.images[0], 480)) + '"' + (optimizedImageSrcSet(p.images[0]) ? ' srcset="' + escapeHtml(optimizedImageSrcSet(p.images[0])) + '" sizes="(max-width: 640px) 50vw, 25vw"' : "") + '" alt="' + escapeHtml(p.name + " - " + config.bn) + '" width="480" height="480" loading="lazy" decoding="async">' : "";
+      const image = p.images && p.images[0] ? '<img src="' + escapeHtml(optimizedImageUrl(p.images[0], 480)) + '"' + (optimizedImageSrcSet(p.images[0]) ? ' srcset="' + escapeHtml(optimizedImageSrcSet(p.images[0])) + '" sizes="(max-width: 640px) 50vw, 25vw"' : "") + ' alt="' + escapeHtml(p.name + " - " + config.bn) + '" width="480" height="480" loading="lazy" decoding="async">' : "";
       const url = SITE_URL + "/product/" + encodeURIComponent(p.id) + (slugify(p.name) ? "/" + encodeURIComponent(slugify(p.name)) : "");
       const out = p.stock !== undefined && p.stock <= 0;
       return '<a href="' + escapeHtml(url) + '" class="card"><div class="card-media">' + image +
