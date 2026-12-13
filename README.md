@@ -5,7 +5,7 @@
 ## ১. Firebase প্রজেক্ট বানান
 1. console.firebase.google.com → নতুন প্রজেক্ট (যেমন "strdust")
 2. প্রজেক্টের ভেতরে একটা Web App যোগ করুন → যে config অবজেক্ট দেবে সেটা কপি করুন
-3. `js/firebase-config.js` ফাইলে `firebaseConfig` এর ভেতরে সেই ভ্যালুগুলো বসান
+3. `firebase-config.js` ফাইলে `firebaseConfig` এর ভেতরে সেই ভ্যালুগুলো বসান
 
 ## ২. Firestore চালু করুন
 Firestore Database → Create database → Production mode-এ শুরু করুন।
