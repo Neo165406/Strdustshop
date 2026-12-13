@@ -34,7 +34,7 @@ module.exports = async (req, res) => {
   const invoice = String(req.body?.invoice || "").trim().toUpperCase();
   const phone = String(req.body?.phone || "").replace(/\\D/g, "");
 
-  if (!/^SD-[0-9]{6}-[0-9]{4}$/.test(invoice) || !/^01[0-9]{9}$/.test(phone)) {
+  if (!/^SD-[0-9]{6}-(?:[0-9]{4}|[0-9]{8})$/.test(invoice) || !/^01[0-9]{9}$/.test(phone)) {
     return res.status(400).json({ error: "Invalid invoice or phone number" });
   }
 
