@@ -2,6 +2,9 @@ name: StrDustshop AI SEO Audit
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/strdustshop-ai-seo-audit.yml"
   schedule:
     # 08:00 Bangladesh time (UTC+6)
     - cron: "0 2 * * *"
