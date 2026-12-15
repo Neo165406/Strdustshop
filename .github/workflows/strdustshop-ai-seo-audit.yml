@@ -20,7 +20,7 @@ jobs:
     steps:
       - name: Crawl public SEO signals and generate AI report
         env:
-          GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           python - <<'PY'
           import json, os, re, urllib.request, urllib.error
