@@ -20,7 +20,7 @@ jobs:
     steps:
       - name: Crawl public SEO signals and generate AI report
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
         run: |
           python - <<'PY'
           import json, os, re, urllib.request, urllib.error
@@ -69,7 +69,7 @@ jobs:
           robots = fetch(BASE + "/robots.txt")
           parser = PageParser()
           if "body" in home: parser.feed(home["body"])
-          sitemap_urls = re.findall(r"<loc>\\s*(.*?)\\s*</loc>", sitemap.get("body", ""), re.I)
+          sitemap_urls = re.findall(r"<loc>\s*(.*?)\s*</loc>", sitemap.get("body", ""), re.I)
 
           facts = {
               "checked_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -115,7 +115,7 @@ jobs:
           try:
               with urllib.request.urlopen(request, timeout=90) as response:
                   result = json.loads(response.read().decode("utf-8"))
-              report = "\\n".join(
+              report = "\n".join(
                   part.get("text", "")
                   for candidate in result.get("candidates", [])
                   for part in candidate.get("content", {}).get("parts", [])
@@ -128,9 +128,9 @@ jobs:
               raise SystemExit(f"Gemini API error {exc.code}: {details[:1500]}")
 
           with open("audit-output/AI-SEO-REPORT.md", "w", encoding="utf-8") as file:
-              file.write("# StrDustshop AI SEO Audit\\n\\n")
-              file.write("Generated from public crawl facts; not a substitute for Search Console data.\\n\\n")
-              file.write(report + "\\n")
+              file.write("# StrDustshop AI SEO Audit\n\n")
+              file.write("Generated from public crawl facts; not a substitute for Search Console data.\n\n")
+              file.write(report + "\n")
           print("StrDustshop SEO audit completed.")
           PY
 
