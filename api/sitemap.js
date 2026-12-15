@@ -62,14 +62,18 @@ function urlEntry(loc, changefreq, priority) {
 }
 
 module.exports = async (req, res) => {
+  let productEntries = [];
+  let categoryEntries = [];
+  let dynamicDataAvailable = false;
+
   try {
     const db = getFirestore();
     const snapshot = await db.collection("products").get();
+    dynamicDataAvailable = true;
 
-    // The storefront currently renders every document in this collection.
-    // Do not guess at an active/published field that the app does not use
-    // consistently; include the same product records the shop can display.
-    const productEntries = snapshot.docs.map((doc) => {
+    // Match the product records rendered by the storefront. Preserve all
+    // product data and prices; only read IDs, names and category values.
+    productEntries = snapshot.docs.map((doc) => {
       const data = doc.data() || {};
       const slug = slugify(data.name);
       const loc = SITE_URL + "/product/" + doc.id +
@@ -78,27 +82,31 @@ module.exports = async (req, res) => {
     });
 
     const categoryIds = ["tshirt", "gadget", "perfume", "pant", "watch", "jewelry", "footwear", "trimmer"];
-    const availableCategories = new Set(snapshot.docs.map((doc) => String((doc.data() || {}).category || "").trim().toLowerCase()).filter(Boolean));
-    const categoryEntries = categoryIds
+    const availableCategories = new Set(snapshot.docs
+      .map((doc) => String((doc.data() || {}).category || "").trim().toLowerCase())
+      .filter(Boolean));
+    categoryEntries = categoryIds
       .filter((category) => availableCategories.has(category))
       .map((category) => urlEntry(SITE_URL + "/category/" + category, "weekly", "0.7"));
-
-    const staticEntries = STATIC_PAGES.map((page) =>
-      urlEntry(SITE_URL + page.loc, page.changefreq, page.priority)
-    );
-
-    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-      staticEntries.concat(categoryEntries, productEntries).join("\n") +
-      "\n</urlset>";
-
-    res.setHeader("Content-Type", "application/xml; charset=utf-8");
-    res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
-    res.status(200).send(xml);
   } catch (err) {
-    console.error("Sitemap generation failed:", err.message);
-    res.setHeader("Content-Type", "text/plain; charset=utf-8");
-    res.setHeader("Cache-Control", "no-store");
-    res.status(500).send("Sitemap generation failed. Check the server configuration.");
+    // Do not let a temporary Firebase configuration/read failure take the
+    // entire sitemap offline. Only known static URLs are emitted as fallback;
+    // product/category URLs are restored automatically when Firestore works.
+    console.error("Sitemap dynamic data unavailable; serving static fallback:", err.message);
   }
+
+  const staticEntries = STATIC_PAGES.map((page) =>
+    urlEntry(SITE_URL + page.loc, page.changefreq, page.priority)
+  );
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    staticEntries.concat(categoryEntries, productEntries).join("\n") +
+    "\n</urlset>";
+
+  res.setHeader("Content-Type", "application/xml; charset=utf-8");
+  res.setHeader("Cache-Control", dynamicDataAvailable
+    ? "public, s-maxage=3600, stale-while-revalidate=86400"
+    : "public, s-maxage=300, stale-while-revalidate=600");
+  res.setHeader("X-Sitemap-Mode", dynamicDataAvailable ? "dynamic" : "static-fallback");
+  return res.status(200).send(xml);
 };
