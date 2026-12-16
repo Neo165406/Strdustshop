@@ -72,8 +72,9 @@ module.exports = async (req, res) => {
   const category = String(categoryValue || "").trim().toLowerCase();
   const config = CATEGORIES[category];
   if (!config) return res.status(404).send("Category not found");
+  let template;
   try {
-    const template = fs.readFileSync(path.join(process.cwd(), "shop.html"), "utf8");
+    template = fs.readFileSync(path.join(process.cwd(), "shop.html"), "utf8");
     const db = getFirestore();
     const snap = await db.collection("products")
       .where("category", "==", category)
@@ -141,9 +142,40 @@ module.exports = async (req, res) => {
     res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=120");
     return res.status(200).send(html);
   } catch (error) {
-    console.error("Category page render failed:", error.message);
-    res.setHeader("X-Robots-Tag", "noindex, nofollow");
-    res.setHeader("Cache-Control", "no-store");
-    return res.status(503).send("Category page temporarily unavailable.");
+    console.error("Category page server render failed; using client-side product fallback:", error.message);
+
+    // Keep category landing pages usable when the Firebase Admin credential or
+    // server-side Firestore read is temporarily unavailable. shop.html already
+    // loads products through the public Firebase Web SDK; the category marker
+    // makes its existing client renderer filter the correct category.
+    try {
+      if (!template) throw new Error("Shop template is unavailable");
+      const canonical = SITE_URL + "/category/" + category;
+      let fallbackHtml = template
+        .replace("<head>", '<head>\n<base href="/">')
+        .replace("<body>", '<body class="category-page">');
+      const title = config.titleEn + " | " + config.titleBn;
+      fallbackHtml = fallbackHtml.replace(/<title>.*?<\/title>/, "<title>" + escapeHtml(title) + "</title>");
+      fallbackHtml = fallbackHtml.replace(/<meta name="description" content=".*?">/, '<meta name="description" content="' + escapeHtml(config.descBn) + '">');
+      fallbackHtml = fallbackHtml.replace(/<link rel="canonical" href=".*?">/, '<link rel="canonical" href="' + canonical + '">');
+      fallbackHtml = fallbackHtml.replace(/<meta property="og:title" content=".*?">/, '<meta property="og:title" content="' + escapeHtml(title) + '">');
+      fallbackHtml = fallbackHtml.replace(/<meta property="og:description" content=".*?">/, '<meta property="og:description" content="' + escapeHtml(config.descBn) + '">');
+      fallbackHtml = fallbackHtml.replace(/<meta property="og:url" content=".*?">/, '<meta property="og:url" content="' + canonical + '">');
+      fallbackHtml = fallbackHtml.replace(/<meta name="twitter:title" content=".*?">/, '<meta name="twitter:title" content="' + escapeHtml(title) + '">');
+      fallbackHtml = fallbackHtml.replace(/<meta name="twitter:description" content=".*?">/, '<meta name="twitter:description" content="' + escapeHtml(config.descBn) + '">');
+      fallbackHtml = fallbackHtml.replace(/<h1[^>]*id="pageTitle"[^>]*>.*?<\/h1>/, '<h1 id="pageTitle">' + escapeHtml(config.bn) + '</h1>');
+      fallbackHtml = fallbackHtml.replace(/<p id="pageIntro"[^>]*>.*?<\/p>/, '<p id="pageIntro">' + escapeHtml(config.descBn) + '</p>');
+      fallbackHtml = fallbackHtml.replace("</head>", '<script>window.__STRDUST_CATEGORY__=' + JSON.stringify(category) + ';</script></head>');
+
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
+      res.setHeader("X-Category-Data-Mode", "client-fallback");
+      return res.status(200).send(fallbackHtml);
+    } catch (fallbackError) {
+      console.error("Category page fallback failed:", fallbackError.message);
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(503).send("Category page temporarily unavailable.");
+    }
   }
 };
