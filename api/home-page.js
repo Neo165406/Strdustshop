@@ -15,10 +15,34 @@ const CATEGORIES = [
 let memoryCache = null;
 let memoryCacheUntil = 0;
 
+function normalizeFirebasePrivateKey(value) {
+  let key = String(value || "").replace(/^\uFEFF/, "").trim();
+
+  // Accept either the raw PEM value or a JSON-encoded service-account value.
+  if (key.startsWith('"') && key.endsWith('"')) {
+    try { key = JSON.parse(key); } catch (_) { key = key.slice(1, -1); }
+  }
+  if (typeof key === "string" && key.trim().startsWith("{")) {
+    const serviceAccount = JSON.parse(key);
+    key = serviceAccount.private_key;
+  }
+
+  key = String(key || "")
+    .replace(/\\+n/g, "\n")
+    .replace(/\r\n?/g, "\n")
+    .trim();
+
+  if (!/^-----BEGIN (?:PRIVATE KEY|RSA PRIVATE KEY)-----/.test(key) ||
+      !/-----END (?:PRIVATE KEY|RSA PRIVATE KEY)-----$/.test(key)) {
+    throw new Error("FIREBASE_PRIVATE_KEY must contain a valid PEM private-key block (or service-account JSON)");
+  }
+  return key;
+}
+
 function dbInstance() {
   const { FIREBASE_PROJECT_ID:projectId, FIREBASE_CLIENT_EMAIL:clientEmail, FIREBASE_PRIVATE_KEY:privateKey } = process.env;
   if (!projectId || !clientEmail || !privateKey) throw new Error("Firebase Admin environment variables are not configured");
-  if (!admin.apps.length) admin.initializeApp({ credential:admin.credential.cert({ projectId, clientEmail, privateKey:privateKey.replace(/\\n/g,"\n") }) });
+  if (!admin.apps.length) admin.initializeApp({ credential:admin.credential.cert({ projectId, clientEmail, privateKey:normalizeFirebasePrivateKey(privateKey) }) });
   return admin.firestore();
 }
 function esc(v) {
