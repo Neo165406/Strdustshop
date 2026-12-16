@@ -14,7 +14,7 @@ function normalizeFirebasePrivateKey(value) {
   }
 
   key = String(key || "")
-    .replace(/\\\\+n/g, "\n")
+    .replace(/\\+n/g, "\n")
     .replace(/\r\n?/g, "\n")
     .trim();
 
