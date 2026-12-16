@@ -5,6 +5,8 @@ const SITE_URL = "https://strdustshop.vercel.app";
 // Only canonical, indexable landing pages belong in the sitemap.
 // Category query variants canonicalize to /shop.html; order tracking is
 // a utility page rather than a search landing page.
+const FALLBACK_CATEGORY_IDS = ["tshirt", "gadget", "perfume", "pant", "watch", "jewelry", "footwear", "trimmer"];
+
 const STATIC_PAGES = [
   { loc: "/", changefreq: "daily", priority: "1.0" },
   { loc: "/shop.html", changefreq: "daily", priority: "0.9" },
@@ -81,18 +83,17 @@ module.exports = async (req, res) => {
       return urlEntry(loc, "weekly", "0.8");
     });
 
-    const categoryIds = ["tshirt", "gadget", "perfume", "pant", "watch", "jewelry", "footwear", "trimmer"];
     const availableCategories = new Set(snapshot.docs
       .map((doc) => String((doc.data() || {}).category || "").trim().toLowerCase())
       .filter(Boolean));
-    categoryEntries = categoryIds
+    categoryEntries = FALLBACK_CATEGORY_IDS
       .filter((category) => availableCategories.has(category))
       .map((category) => urlEntry(SITE_URL + "/category/" + category, "weekly", "0.7"));
   } catch (err) {
     // Do not let a temporary Firebase configuration/read failure take the
     // entire sitemap offline. Only known static URLs are emitted as fallback;
     // product/category URLs are restored automatically when Firestore works.
-    console.error("Sitemap dynamic data unavailable; serving static fallback:", err.message);
+    // These category routes have stable, category-specific landing pages and\n    // remain crawlable through the client-side product fallback. Keep them in\n    // the sitemap even while Firestore is unavailable. Product URLs are\n    // intentionally omitted until their IDs can be read from Firestore.\n    categoryEntries = FALLBACK_CATEGORY_IDS.map((category) =>\n      urlEntry(SITE_URL + "/category/" + category, "weekly", "0.7")\n    );\n    console.error("Sitemap dynamic data unavailable; serving static fallback:", err.message);
   }
 
   const staticEntries = STATIC_PAGES.map((page) =>
