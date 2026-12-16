@@ -152,10 +152,10 @@ module.exports = async (req, res) => {
       if (!template) throw new Error("Shop template is unavailable");
       const canonical = SITE_URL + "/category/" + category;
       let fallbackHtml = template
-        .replace("<head>", '<head>\\n<base href="/">')
+        .replace("<head>", '<head>\n<base href="/">')
         .replace("<body>", '<body class="category-page">');
       const title = config.titleEn + " | " + config.titleBn;
-      fallbackHtml = fallbackHtml.replace(/<title>.*?<\\/title>/, "<title>" + escapeHtml(title) + "</title>");
+      fallbackHtml = fallbackHtml.replace(/<title>.*?<\/title>/, "<title>" + escapeHtml(title) + "</title>");
       fallbackHtml = fallbackHtml.replace(/<meta name="description" content=".*?">/, '<meta name="description" content="' + escapeHtml(config.descBn) + '">');
       fallbackHtml = fallbackHtml.replace(/<link rel="canonical" href=".*?">/, '<link rel="canonical" href="' + canonical + '">');
       fallbackHtml = fallbackHtml.replace(/<meta property="og:title" content=".*?">/, '<meta property="og:title" content="' + escapeHtml(title) + '">');
@@ -163,8 +163,8 @@ module.exports = async (req, res) => {
       fallbackHtml = fallbackHtml.replace(/<meta property="og:url" content=".*?">/, '<meta property="og:url" content="' + canonical + '">');
       fallbackHtml = fallbackHtml.replace(/<meta name="twitter:title" content=".*?">/, '<meta name="twitter:title" content="' + escapeHtml(title) + '">');
       fallbackHtml = fallbackHtml.replace(/<meta name="twitter:description" content=".*?">/, '<meta name="twitter:description" content="' + escapeHtml(config.descBn) + '">');
-      fallbackHtml = fallbackHtml.replace(/<h1[^>]*id="pageTitle"[^>]*>.*?<\\/h1>/, '<h1 id="pageTitle">' + escapeHtml(config.bn) + '</h1>');
-      fallbackHtml = fallbackHtml.replace(/<p id="pageIntro"[^>]*>.*?<\\/p>/, '<p id="pageIntro">' + escapeHtml(config.descBn) + '</p>');
+      fallbackHtml = fallbackHtml.replace(/<h1[^>]*id="pageTitle"[^>]*>.*?<\/h1>/, '<h1 id="pageTitle">' + escapeHtml(config.bn) + '</h1>');
+      fallbackHtml = fallbackHtml.replace(/<p id="pageIntro"[^>]*>.*?<\/p>/, '<p id="pageIntro">' + escapeHtml(config.descBn) + '</p>');
       fallbackHtml = fallbackHtml.replace("</head>", '<script>window.__STRDUST_CATEGORY__=' + JSON.stringify(category) + ';</script></head>');
 
       res.setHeader("Content-Type", "text/html; charset=utf-8");
