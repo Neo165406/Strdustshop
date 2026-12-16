@@ -91,9 +91,16 @@ module.exports = async (req, res) => {
       .map((category) => urlEntry(SITE_URL + "/category/" + category, "weekly", "0.7"));
   } catch (err) {
     // Do not let a temporary Firebase configuration/read failure take the
-    // entire sitemap offline. Only known static URLs are emitted as fallback;
+    // entire sitemap offline. Known static and category landing URLs are emitted as fallback;
     // product/category URLs are restored automatically when Firestore works.
-    // These category routes have stable, category-specific landing pages and\n    // remain crawlable through the client-side product fallback. Keep them in\n    // the sitemap even while Firestore is unavailable. Product URLs are\n    // intentionally omitted until their IDs can be read from Firestore.\n    categoryEntries = FALLBACK_CATEGORY_IDS.map((category) =>\n      urlEntry(SITE_URL + "/category/" + category, "weekly", "0.7")\n    );\n    console.error("Sitemap dynamic data unavailable; serving static fallback:", err.message);
+    // These category routes have stable, category-specific landing pages and
+    // remain crawlable through the client-side product fallback. Keep them in
+    // the sitemap even while Firestore is unavailable. Product URLs are
+    // intentionally omitted until their IDs can be read from Firestore.
+    categoryEntries = FALLBACK_CATEGORY_IDS.map((category) =>
+      urlEntry(SITE_URL + "/category/" + category, "weekly", "0.7")
+    );
+    console.error("Sitemap dynamic data unavailable; serving static fallback:", err.message);
   }
 
   const staticEntries = STATIC_PAGES.map((page) =>
