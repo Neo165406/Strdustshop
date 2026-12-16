@@ -4,6 +4,22 @@ const crypto = require("crypto");
 const PROTOCOL_VERSION = "2025-03-26";
 const PRODUCT_FIELDS = ["name", "description", "category", "price", "originalPrice", "stock", "images", "featured", "bestSeller"];
 
+function normalizeFirebasePrivateKey(value) {
+  let key = String(value || "").replace(/^\uFEFF/, "").trim();
+  if (key.startsWith('"') && key.endsWith('"')) {
+    try { key = JSON.parse(key); } catch (_) { key = key.slice(1, -1); }
+  }
+  if (typeof key === "string" && key.trim().startsWith("{")) {
+    key = JSON.parse(key).private_key;
+  }
+  key = String(key || "").replace(/\\+n/g, "\n").replace(/\r\n?/g, "\n").trim();
+  if (!/^-----BEGIN (?:PRIVATE KEY|RSA PRIVATE KEY)-----/.test(key) ||
+      !/-----END (?:PRIVATE KEY|RSA PRIVATE KEY)-----$/.test(key)) {
+    throw new Error("FIREBASE_PRIVATE_KEY must contain a valid PEM private-key block (or service-account JSON)");
+  }
+  return key;
+}
+
 function getDb() {
   const { FIREBASE_PROJECT_ID: projectId, FIREBASE_CLIENT_EMAIL: clientEmail, FIREBASE_PRIVATE_KEY: privateKey } = process.env;
   if (!projectId || !clientEmail || !privateKey) throw new Error("Firebase Admin environment variables are not configured");
@@ -12,7 +28,7 @@ function getDb() {
       credential: admin.credential.cert({
         projectId,
         clientEmail,
-        privateKey: privateKey.replace(/\\n/g, "\n"),
+        privateKey: normalizeFirebasePrivateKey(privateKey),
       }),
     });
   }
