@@ -14,6 +14,30 @@ const CATEGORIES = {
   trimmer: { bn: "ট্রিমার", en: "Trimmer", titleBn: "ট্রিমার অনলাইনে বাংলাদেশে | StrDust", titleEn: "Trimmers Online in Bangladesh | StrDust", descBn: "StrDust-এর ট্রিমার ক্যাটাগরির পণ্যগুলো দেখুন। প্রতিটি পণ্যের বিবরণ ও বর্তমান দাম পণ্যের পৃষ্ঠায় পাওয়া যাবে।", descEn: "Browse the trimmers listed at StrDust. Check each product page for its details and current price." }
 };
 
+function normalizeFirebasePrivateKey(value) {
+  let key = String(value || "").replace(/^\uFEFF/, "").trim();
+
+  // Accept either the raw PEM value or a JSON-encoded service-account value.
+  if (key.startsWith('"') && key.endsWith('"')) {
+    try { key = JSON.parse(key); } catch (_) { key = key.slice(1, -1); }
+  }
+  if (typeof key === "string" && key.trim().startsWith("{")) {
+    const serviceAccount = JSON.parse(key);
+    key = serviceAccount.private_key;
+  }
+
+  key = String(key || "")
+    .replace(/\\\\+n/g, "\n")
+    .replace(/\r\n?/g, "\n")
+    .trim();
+
+  if (!/^-----BEGIN (?:PRIVATE KEY|RSA PRIVATE KEY)-----/.test(key) ||
+      !/-----END (?:PRIVATE KEY|RSA PRIVATE KEY)-----$/.test(key)) {
+    throw new Error("FIREBASE_PRIVATE_KEY must contain a valid PEM private-key block (or service-account JSON)");
+  }
+  return key;
+}
+
 function getFirestore() {
   const projectId = process.env.FIREBASE_PROJECT_ID;
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
@@ -28,7 +52,7 @@ function getFirestore() {
       credential: admin.credential.cert({
         projectId,
         clientEmail,
-        privateKey: privateKey.replace(/\\n/g, "\n"),
+        privateKey: normalizeFirebasePrivateKey(privateKey),
       }),
     });
   }
