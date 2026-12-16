@@ -75,7 +75,7 @@ jobs:
                       return {
                           "status": response.status,
                           "url": response.geturl(),
-                          "headers": {k.lower(): v for k, v in response.headers.items() if k.lower() in ("x-sitemap-mode", "content-type", "x-robots-tag")},
+                          "headers": {k.lower(): v for k, v in response.headers.items() if k.lower() in ("x-sitemap-mode", "x-category-data-mode", "content-type", "x-robots-tag")},
                           "body": response.read(2_000_000).decode("utf-8", "replace")
                       }
               except Exception as exc:
@@ -91,6 +91,17 @@ jobs:
           }
           parser = PageParser()
           if "body" in home: parser.feed(home["body"])
+          category_details = {}
+          for category, result in category_checks.items():
+              category_parser = PageParser()
+              if "body" in result:
+                  category_parser.feed(result["body"])
+              category_details[category] = {
+                  "title": " ".join(category_parser.title),
+                  "h1": category_parser.h1[:3],
+                  "metadata": category_parser.meta[:10],
+                  "headers": result.get("headers", {})
+              }
           sitemap_urls = re.findall(r"<loc>\s*(.*?)\s*</loc>", sitemap.get("body", ""), re.I)
 
           facts = {
@@ -107,6 +118,7 @@ jobs:
                   category: {k:v for k,v in result.items() if k != "body"}
                   for category, result in category_checks.items()
               },
+              "category_details": category_details,
               "sitemap_sample": sitemap_urls[:40],
               "robots": {k:v for k,v in robots.items() if k != "body"},
               "robots_excerpt": robots.get("body", "")[:4000]
