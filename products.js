@@ -80,6 +80,15 @@ function productKeywords(p) {
   const c = CATEGORY_KEYWORDS[p.category];
   if (!c) return [p.name, "StrDust"];
   const name = (p.name || "").toLowerCase();
+  if (p.category === "footwear" && name.includes("derby")) {
+    return [
+      "Black Derby shoes", "black derby shoes for men",
+      "men's derby shoes Bangladesh", "black formal shoes for men BD",
+      "black lace-up shoes price in Bangladesh", "men's office shoes BD",
+      "পুরুষদের কালো ডার্বি জুতা", "কালো ফরমাল জুতা",
+      "StrDust"
+    ];
+  }
   let en = c.en, bn = c.bn;
   if (p.category === "footwear") {
     if (name.includes("loafer")) { en = c.loafer_en; bn = c.loafer_bn; }
