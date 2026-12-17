@@ -38,10 +38,12 @@
 <style>
   .product-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; padding: 40px 0 64px; }
   @media (max-width: 860px) { .product-layout { grid-template-columns: 1fr; gap: 24px; } }
-  .gallery-main { aspect-ratio: 1; border-radius: var(--radius-lg); overflow: hidden; background: var(--off-white); border: 1px solid var(--border); margin-bottom: 12px; }
-  .gallery-main img { width: 100%; height: 100%; object-fit: cover; }
-  .gallery-thumbs { display: flex; gap: 10px; }
-  .gallery-thumbs img { width: 68px; height: 68px; object-fit: cover; border-radius: var(--radius-sm); border: 1.5px solid var(--border); cursor: pointer; }
+  /* Product photography can be portrait, square, or wide. Preserve the full
+     source image instead of cropping its edges inside a fixed gallery frame. */
+  .gallery-main { aspect-ratio: 4 / 3; border-radius: var(--radius-lg); overflow: hidden; background: #101113; border: 1px solid var(--border); margin-bottom: 12px; }
+  .gallery-main img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+  .gallery-thumbs { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: thin; }
+  .gallery-thumbs img { flex: 0 0 68px; width: 68px; height: 68px; object-fit: contain; object-position: center; background: #17181b; border-radius: var(--radius-sm); border: 1.5px solid var(--border); cursor: pointer; }
   .gallery-thumbs img.active { border-color: var(--aqua); }
   .pd-cat { font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--aqua-dark); font-weight: 700; }
   .pd-title { font-size: clamp(24px,3vw,32px); margin: 8px 0 12px; }
