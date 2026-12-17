@@ -32,7 +32,7 @@ button:disabled{opacity:.5}.items{display:grid;gap:12px;margin-top:18px}.item{pa
 </main>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-<script src="/firebase-config.js"></script>
+<script src="/firebase-config.js?v=20261217-authfix"></script>
 <script>
 const ADMIN_UID = "7SCAqsPiImVxSo65ZxBXT9Er8HA3";
 const filesInput = document.getElementById("files");
@@ -40,10 +40,27 @@ const uploadButton = document.getElementById("upload");
 const statusBox = document.getElementById("status");
 const results = document.getElementById("results");
 let adminUser = null;
+const authState = document.getElementById("authState");
+let authResolved = false;
+const authTimeout = setTimeout(() => {
+  if (authResolved) return;
+  authState.innerHTML = 'Firebase sign-in যাচাইয়ের উত্তর আসছে না। ইন্টারনেট/ব্রাউজার connection পরীক্ষা করে পেজটি reload করুন। <a href="/login.html" style="color:#9ee9d4">Admin login খুলুন</a>';
+}, 10000);
 auth.onAuthStateChanged(user => {
+  authResolved = true;
+  clearTimeout(authTimeout);
   adminUser = user && user.uid === ADMIN_UID ? user : null;
-  document.getElementById("authState").textContent = adminUser ? "Admin authenticated." : "Admin account required. প্রথমে /login.html-এ লগইন করুন।";
+  authState.innerHTML = adminUser
+    ? "Admin authenticated."
+    : 'Admin account পাওয়া যায়নি। আগে <a href="/login.html" style="color:#9ee9d4">Admin login</a> করুন, তারপর এই পেজে ফিরুন।';
   uploadButton.disabled = !adminUser;
+}, error => {
+  authResolved = true;
+  clearTimeout(authTimeout);
+  adminUser = null;
+  uploadButton.disabled = true;
+  authState.textContent = "Firebase Auth error: " + (error && error.code ? error.code : "unknown") + ". পেজ reload করে আবার চেষ্টা করুন।";
+  console.error("Uploader auth state error", error);
 });
 function toWebP(file) {
   return new Promise((resolve,reject) => {
