@@ -46,7 +46,10 @@ function authorized(req) {
 }
 
 function toolResult(data) {
-  return { content: [{ type: "text", text: JSON.stringify(data) }], structuredContent: data };
+  // MCP requires structuredContent to be a JSON object; products_list returns an
+  // array, which strict clients reject. Wrap arrays so every result is an object.
+  const structured = Array.isArray(data) ? { items: data } : data;
+  return { content: [{ type: "text", text: JSON.stringify(data) }], structuredContent: structured };
 }
 
 function errorResult(message) {
