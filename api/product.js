@@ -66,6 +66,15 @@ function productKeywords(p) {
   const c = CATEGORY_KEYWORDS[p.category];
   if (!c) return [p.name, "StrDust"];
   const name = (p.name || "").toLowerCase();
+  if (p.category === "footwear" && name.includes("derby")) {
+    return [
+      "Black Derby shoes", "black derby shoes for men",
+      "men's derby shoes Bangladesh", "black formal shoes for men BD",
+      "black lace-up shoes price in Bangladesh", "men's office shoes BD",
+      "পুরুষদের কালো ডার্বি জুতা", "কালো ফরমাল জুতা",
+      "StrDust"
+    ];
+  }
   let en = c.en, bn = c.bn;
   if (p.category === "footwear") {
     if (name.includes("loafer")) { en = c.loafer_en; bn = c.loafer_bn; }
@@ -189,6 +198,11 @@ module.exports = async (req, res) => {
     }
 
     const p = { id: doc.id, ...doc.data() };
+    // Product-specific copy for Black Derby; leave the stored product record
+    // and all prices untouched while ensuring crawlers and shoppers get useful details.
+    if (p.category === "footwear" && String(p.name || "").trim().toLowerCase() === "black derby") {
+      p.description = "Black Derby হলো পুরুষদের জন্য কালো textured lace-up Derby-style জুতা। এতে আছে classic closed-lace look, stitched panel detailing এবং chunky grip outsole—যা formal outfit, office wear ও smart-casual পোশাকের সঙ্গে মানানসই। বাংলাদেশের জন্য StrDust থেকে Black Derby Shoes অর্ডার করুন; পণ্যের বর্তমান দাম ও স্টক পেজে দেখুন।";
+    }
     const catLabel = CATEGORY_LABELS[p.category] || p.category || "";
     const slug = slugify(p.name);
     const pageUrl = `${SITE_URL}/product/${p.id}${slug ? "/" + encodeURIComponent(slug) : ""}`;
@@ -197,7 +211,9 @@ module.exports = async (req, res) => {
       : [];
     const image = productImages[0] || `${SITE_URL}/og-image.jpg`;
 
-    const title = `${p.name} Price in Bangladesh | StrDust`;
+    const title = String(p.name || "").trim().toLowerCase() === "black derby"
+      ? "Black Derby Shoes for Men in Bangladesh | StrDust"
+      : `${p.name} Price in Bangladesh | StrDust`;
     const sourceDesc = p.description
       ? String(p.description).replace(/\s+/g, " ").trim()
       : `${p.name} কিনুন StrDust থেকে।`;
@@ -220,6 +236,7 @@ module.exports = async (req, res) => {
       description: desc,
       ...(productImages.length ? { image: productImages } : {}),
       sku: p.id,
+      brand: { "@type": "Brand", name: "StrDust" },
       category: catLabel,
       ...(hasPrice ? {
         offers: {
