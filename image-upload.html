@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>StrDust Image Uploader</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+body{background:#090a0c;color:#f5f5f5;min-height:100vh;padding:24px}
+.uploader{max-width:720px;margin:32px auto;padding:24px;border:1px solid #30343a;border-radius:16px;background:#111418}
+h1{font-size:24px;margin:0 0 8px}.muted{color:#a7adb5;font-size:14px;line-height:1.6}
+.drop{display:block;margin:20px 0;padding:28px;border:1px dashed #626b75;border-radius:12px;text-align:center;cursor:pointer}
+input[type=file]{max-width:100%;margin-top:12px}
+button{padding:12px 18px;border:0;border-radius:8px;background:#72e2c3;color:#07110e;font-weight:700}
+button:disabled{opacity:.5}.items{display:grid;gap:12px;margin-top:18px}.item{padding:12px;background:#1a2026;border-radius:10px;overflow-wrap:anywhere}
+.item img{width:84px;height:84px;object-fit:cover;border-radius:8px;float:left;margin-right:12px}
+.url{font-size:12px;color:#9ee9d4}.status{margin-top:14px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main class="uploader">
+<h1>StrDust — WebP Image Uploader</h1>
+<p class="muted">শুধু অনুমোদিত অ্যাডমিন আপলোড করতে পারবেন। ছবি WebP-তে রূপান্তর ও 1600px-এর মধ্যে resize হবে। একবারে সর্বোচ্চ ৬টি ছবি, প্রতিটি সর্বোচ্চ 7MB।</p>
+<div id="authState" class="muted">Admin sign-in যাচাই হচ্ছে…</div>
+<label class="drop">ছবি নির্বাচন করুন (সর্বোচ্চ ৬টি)
+<input id="files" type="file" accept="image/*" multiple>
+</label>
+<button id="upload" disabled>WebP হিসেবে আপলোড</button>
+<div id="status" class="status muted" role="status"></div>
+<div id="results" class="items"></div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="/firebase-config.js"></script>
+<script>
+const ADMIN_UID = "7SCAqsPiImVxSo65ZxBXT9Er8HA3";
+const filesInput = document.getElementById("files");
+const uploadButton = document.getElementById("upload");
+const statusBox = document.getElementById("status");
+const results = document.getElementById("results");
+let adminUser = null;
+auth.onAuthStateChanged(user => {
+  adminUser = user && user.uid === ADMIN_UID ? user : null;
+  document.getElementById("authState").textContent = adminUser ? "Admin authenticated." : "Admin account required. প্রথমে /login.html-এ লগইন করুন।";
+  uploadButton.disabled = !adminUser;
+});
+function toWebP(file) {
+  return new Promise((resolve,reject) => {
+    const img = new Image(), objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      const scale = Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1,Math.round(img.naturalWidth*scale));
+      canvas.height = Math.max(1,Math.round(img.naturalHeight*scale));
+      canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+      URL.revokeObjectURL(objectUrl);
+      canvas.toBlob(blob => {
+        if (!blob) return reject(new Error("WebP conversion failed"));
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      },"image/webp",0.80);
+    };
+    img.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error("Image could not be read")); };
+    img.src = objectUrl;
+  });
+}
+filesInput.addEventListener("change", () => {
+  const files = Array.from(filesInput.files || []);
+  statusBox.textContent = files.length > 6 ? "সর্বোচ্চ ৬টি ছবি নির্বাচন করুন।" : files.map(f=>f.name).join("\n");
+});
+uploadButton.addEventListener("click", async () => {
+  const files = Array.from(filesInput.files || []);
+  if (!adminUser) return;
+  if (!files.length || files.length > 6) { statusBox.textContent = "১–৬টি ছবি নির্বাচন করুন।"; return; }
+  uploadButton.disabled = true; results.innerHTML = ""; statusBox.textContent = "ছবি optimize ও upload হচ্ছে…";
+  const token = await adminUser.getIdToken(true);
+  const urls = [];
+  try {
+    for (let i=0;i<files.length;i++) {
+      if (files[i].size > 15*1024*1024) throw new Error(files[i].name + ": original image exceeds 15MB");
+      const image = await toWebP(files[i]);
+      const response = await fetch("/api/upload-image",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({image})});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Upload failed");
+      urls.push(data.url);
+      const item = document.createElement("div"); item.className="item";
+      const preview = document.createElement("img"); preview.src=data.url; preview.alt="Uploaded WebP";
+      const label = document.createElement("strong"); label.textContent=files[i].name+" → WebP";
+      const link = document.createElement("div"); link.className="url"; link.textContent=data.url;
+      const size = document.createElement("div"); size.className="muted"; size.textContent=(data.size/1024).toFixed(0)+" KB";
+      item.append(preview,label,link,size); results.append(item);
+    }
+    statusBox.textContent = "সফল: "+urls.length+"টি WebP ছবি upload হয়েছে। URL-গুলো নিচে দেখানো হয়েছে।";
+    const copy = document.createElement("button"); copy.textContent="সব URL কপি করুন"; copy.style.marginTop="12px";
+    copy.onclick=()=>navigator.clipboard.writeText(urls.join("\n"));
+    results.append(copy);
+  } catch(error) { statusBox.textContent="Upload error: "+error.message; }
+  finally { uploadButton.disabled = !adminUser; }
+});
+</script>
+</body>
+</html>
