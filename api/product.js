@@ -148,12 +148,19 @@ function slugify(str) {
 // Swap the value of one specific tag in the static template for the real,
 // per-product value. Each replace targets a tag by its unique id attribute
 // so this can't accidentally touch an unrelated tag with similar content.
+//
+// The replacement is passed as a function on purpose: with a plain string,
+// JS treats "$&", "$'", "$`" and "$$" inside it as special patterns, so a
+// product name or description containing "$" would corrupt the page.
 function setTagContent(html, pattern, replacement) {
-  return html.replace(pattern, replacement);
+  return html.replace(pattern, () => replacement);
 }
 
 module.exports = async (req, res) => {
-  const id = req.query.id;
+  // ?id=a&id=b arrives as an array; only the first value is meaningful.
+  let id = req.query.id;
+  if (Array.isArray(id)) id = id[0];
+  id = String(id || "").trim();
   const templatePath = path.join(process.cwd(), "product.html");
   let html;
 
@@ -165,9 +172,10 @@ module.exports = async (req, res) => {
     return;
   }
 
-  // A product detail URL without an id is not a valid product page.
+  // A product detail URL without a usable id is not a valid product page.
   // Return a real 404 so the generic template cannot be indexed as a product.
-  if (!id) {
+  // (An id containing "/" is not a valid Firestore document id either.)
+  if (!id || id.includes("/")) {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
     res.status(404).send(html);
@@ -191,7 +199,7 @@ module.exports = async (req, res) => {
     const p = { id: doc.id, ...doc.data() };
     const catLabel = CATEGORY_LABELS[p.category] || p.category || "";
     const slug = slugify(p.name);
-    const pageUrl = `${SITE_URL}/product/${p.id}${slug ? "/" + encodeURIComponent(slug) : ""}`;
+    const pageUrl = `${SITE_URL}/product/${encodeURIComponent(p.id)}${slug ? "/" + encodeURIComponent(slug) : ""}`;
     const productImages = Array.isArray(p.images)
       ? p.images.filter((src) => typeof src === "string" && /^https?:\/\//i.test(src))
       : [];
@@ -212,7 +220,9 @@ module.exports = async (req, res) => {
     const shortSource = cleanSource.slice(0, sourceLimit).trimEnd();
     const desc = `${shortSource} ${purchaseDetails}`.trim().slice(0, 155);
 
-    const inStock = p.stock === undefined || p.stock > 0;
+    // A null/missing stock means stock isn't tracked for this product; only an
+    // explicit number <= 0 is out of stock (null <= 0 is true in JS).
+    const inStock = typeof p.stock !== "number" || p.stock > 0;
     const schema = {
       "@context": "https://schema.org",
       "@type": "Product",
@@ -249,17 +259,18 @@ module.exports = async (req, res) => {
     html = setTagContent(html, /<meta name="twitter:title" id="twTitleTag" content=".*?">/, `<meta name="twitter:title" id="twTitleTag" content="${eTitle}">`);
     html = setTagContent(html, /<meta name="twitter:description" id="twDescTag" content=".*?">/, `<meta name="twitter:description" id="twDescTag" content="${eDesc}">`);
     html = setTagContent(html, /<meta name="twitter:image" id="twImageTag" content=".*?">/, `<meta name="twitter:image" id="twImageTag" content="${eImage}">`);
+    // "<" is escaped so a product name containing "</script>" can't break out of the JSON-LD block.
+    const schemaJson = JSON.stringify(schema).replace(/</g, "\\u003c");
     html = setTagContent(
       html,
       /<script type="application\/ld\+json" id="productSchema"><\/script>/,
-      `<script type="application/ld+json" id="productSchema">${JSON.stringify(schema)}</script>`
+      `<script type="application/ld+json" id="productSchema">${schemaJson}</script>`
     );
     const productPayload = JSON.stringify(p).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
-    html = html.replace("</head>", '<script type="application/json" id="productData">' + productPayload + '</script></head>');
+    html = setTagContent(html, "</head>", '<script type="application/json" id="productData">' + productPayload + '</script></head>');
 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    // Cache at the edge for 30 min, serve stale for a day while revalidating —
-    // same pattern as api/sitemap.js
+    // Cache at the edge for 30s, serve stale for up to 60s while revalidating.
     res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
     res.status(200).send(html);
   } catch (err) {
