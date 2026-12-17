@@ -1,0 +1,219 @@
+// api/ai.js  —  Vercel serverless function (Node 18+)
+// Hugging Face diye store er AI kaj: description, chat, translate, review, search
+//
+// Vercel Environment Variables:
+//   HF_TOKEN         (required)  huggingface.co/settings/tokens theke "Make calls to Inference Providers" permission soho token
+//   HF_CHAT_MODEL    (optional)  default: Qwen/Qwen2.5-72B-Instruct
+//   HF_EMBED_MODEL   (optional)  default: BAAI/bge-m3
+//   STORE_INFO       (optional)  chatbot er jonno store er info (delivery, return, payment, contact)
+//   ALLOWED_ORIGIN   (optional)  jemon https://yourstore.vercel.app  (default: *)
+
+const HF_TOKEN = process.env.HF_TOKEN;
+const CHAT_MODEL = process.env.HF_CHAT_MODEL || 'Qwen/Qwen2.5-72B-Instruct';
+const EMBED_MODEL = process.env.HF_EMBED_MODEL || 'BAAI/bge-m3';
+const STORE_INFO = process.env.STORE_INFO || '';
+const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '*';
+
+const CHAT_URL = 'https://router.huggingface.co/v1/chat/completions';
+const EMBED_URL = `https://router.huggingface.co/hf-inference/models/${EMBED_MODEL}/pipeline/feature-extraction`;
+
+// ---------- simple in-memory rate limit (best effort, per IP) ----------
+const hits = new Map();
+const LIMIT = 30; // requests
+const WINDOW_MS = 60 * 1000;
+
+function rateLimited(ip) {
+  const now = Date.now();
+  const arr = (hits.get(ip) || []).filter((t) => now - t < WINDOW_MS);
+  arr.push(now);
+  hits.set(ip, arr);
+  return arr.length > LIMIT;
+}
+
+// ---------- helpers ----------
+class ApiError extends Error {
+  constructor(code, status, message) {
+    super(message);
+    this.code = code;
+    this.status = status;
+  }
+}
+
+const clip = (s, n) => String(s == null ? '' : s).slice(0, n);
+
+async function hfFetch(url, body) {
+  if (!HF_TOKEN) throw new ApiError('MISSING_HF_TOKEN', 500, 'HF_TOKEN environment variable is not set');
+  let res;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${HF_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch (e) {
+    throw new ApiError('HF_NETWORK_ERROR', 502, e.message);
+  }
+  const text = await res.text();
+  if (!res.ok) {
+    // exact HF error ta pass kora hocche, jate debug kora jay
+    throw new ApiError('HF_API_ERROR', res.status, text.slice(0, 500));
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new ApiError('HF_BAD_JSON', 502, text.slice(0, 300));
+  }
+}
+
+async function chat(messages, { max_tokens = 600, temperature = 0.6 } = {}) {
+  const data = await hfFetch(CHAT_URL, { model: CHAT_MODEL, messages, max_tokens, temperature });
+  const out = data && data.choices && data.choices[0] && data.choices[0].message;
+  if (!out || !out.content) throw new ApiError('HF_EMPTY_REPLY', 502, JSON.stringify(data).slice(0, 300));
+  return out.content.trim();
+}
+
+async function embed(texts) {
+  const data = await hfFetch(EMBED_URL, { inputs: texts });
+  if (!Array.isArray(data) || !Array.isArray(data[0])) {
+    throw new ApiError('HF_BAD_EMBEDDING', 502, JSON.stringify(data).slice(0, 300));
+  }
+  return data;
+}
+
+function cosine(a, b) {
+  let dot = 0, na = 0, nb = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  return dot / (Math.sqrt(na) * Math.sqrt(nb) || 1);
+}
+
+// ---------- tasks ----------
+const tasks = {
+  // { task:'description', name, features, language:'bn'|'en', tone }
+  async description(b) {
+    const name = clip(b.name, 150);
+    const features = clip(b.features, 1500);
+    if (!name) throw new ApiError('MISSING_FIELD', 400, '"name" is required');
+    const lang = b.language === 'bn' ? 'Bengali (Bangla script)' : 'English';
+    const tone = clip(b.tone || 'premium but simple', 60);
+    const reply = await chat(
+      [
+        {
+          role: 'system',
+          content:
+            'You write e-commerce product descriptions. Use only the facts given. Never invent materials, sizes, prices or certifications. Output only the description text.',
+        },
+        {
+          role: 'user',
+          content: `Product: ${name}\nFeatures: ${features}\nLanguage: ${lang}\nTone: ${tone}\nWrite a short intro (2-3 sentences) then 4-5 bullet points.`,
+        },
+      ],
+      { max_tokens: 500 }
+    );
+    return { description: reply };
+  },
+
+  // { task:'chat', messages:[{role:'user'|'assistant', content}] }
+  async chat(b) {
+    const msgs = Array.isArray(b.messages) ? b.messages.slice(-10) : [];
+    if (!msgs.length) throw new ApiError('MISSING_FIELD', 400, '"messages" array is required');
+    const clean = msgs
+      .filter((m) => m && (m.role === 'user' || m.role === 'assistant'))
+      .map((m) => ({ role: m.role, content: clip(m.content, 800) }));
+    const system =
+      'You are a friendly customer support assistant for an online store. Reply in the same language as the customer (Bangla or English), short and clear. ' +
+      'Answer only from the store info below. If the answer is not there, say you are not sure and ask them to contact the store directly. Never make up prices, stock or policies.\n\nSTORE INFO:\n' +
+      (STORE_INFO || '(not provided)');
+    const reply = await chat([{ role: 'system', content: system }, ...clean], { max_tokens: 400, temperature: 0.4 });
+    return { reply };
+  },
+
+  // { task:'translate', text, from:'bn', to:'en' }
+  async translate(b) {
+    const text = clip(b.text, 3000);
+    if (!text) throw new ApiError('MISSING_FIELD', 400, '"text" is required');
+    const names = { bn: 'Bengali', en: 'English' };
+    const from = names[b.from] || 'Bengali';
+    const to = names[b.to] || 'English';
+    const reply = await chat(
+      [
+        {
+          role: 'system',
+          content: 'You are a professional e-commerce translator. Keep product names, sizes, numbers and brand names unchanged. Output only the translation.',
+        },
+        { role: 'user', content: `Translate from ${from} to ${to}:\n\n${text}` },
+      ],
+      { max_tokens: 900, temperature: 0.2 }
+    );
+    return { translation: reply };
+  },
+
+  // { task:'review', reviews:['...','...'] }
+  async review(b) {
+    const reviews = (Array.isArray(b.reviews) ? b.reviews : []).slice(0, 30).map((r) => clip(r, 400));
+    if (!reviews.length) throw new ApiError('MISSING_FIELD', 400, '"reviews" array is required');
+    const numbered = reviews.map((r, i) => `${i + 1}. ${r}`).join('\n');
+    const raw = await chat(
+      [
+        {
+          role: 'system',
+          content:
+            'You classify customer reviews (Bangla or English). Respond with ONLY valid JSON: {"results":[{"index":1,"sentiment":"positive|negative|neutral"}],"summary":"one short sentence about common praise and complaints"}',
+        },
+        { role: 'user', content: numbered },
+      ],
+      { max_tokens: 900, temperature: 0 }
+    );
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (!m) throw new ApiError('MODEL_BAD_JSON', 502, raw.slice(0, 300));
+    try {
+      return JSON.parse(m[0]);
+    } catch {
+      throw new ApiError('MODEL_BAD_JSON', 502, raw.slice(0, 300));
+    }
+  },
+
+  // { task:'search', query, products:[{id, text}] }   (max 100 product)
+  async search(b) {
+    const query = clip(b.query, 200);
+    const products = (Array.isArray(b.products) ? b.products : []).slice(0, 100);
+    if (!query) throw new ApiError('MISSING_FIELD', 400, '"query" is required');
+    if (!products.length) throw new ApiError('MISSING_FIELD', 400, '"products" array is required');
+    const vectors = await embed([query, ...products.map((p) => clip(p.text, 400))]);
+    const q = vectors[0];
+    const ranked = products
+      .map((p, i) => ({ id: p.id, score: cosine(q, vectors[i + 1]) }))
+      .sort((a, c) => c.score - a.score)
+      .slice(0, 10);
+    return { results: ranked };
+  },
+};
+
+// ---------- handler ----------
+module.exports = async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGIN);
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method !== 'POST') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED', message: 'Use POST' });
+
+  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+  if (rateLimited(ip)) return res.status(429).json({ error: 'RATE_LIMITED', message: `More than ${LIMIT} requests per minute` });
+
+  try {
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
+    const fn = tasks[body.task];
+    if (!fn) {
+      return res.status(400).json({ error: 'UNKNOWN_TASK', message: `task must be one of: ${Object.keys(tasks).join(', ')}` });
+    }
+    const result = await fn(body);
+    return res.status(200).json(result);
+  } catch (e) {
+    const status = e.status || 500;
+    console.error('[api/ai]', e.code || 'ERROR', status, e.message);
+    return res.status(status).json({ error: e.code || 'SERVER_ERROR', status, message: e.message });
+  }
+};
