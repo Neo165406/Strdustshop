@@ -315,10 +315,10 @@ function init() {
     renderProductsTable();
   });
 
-  loadProducts();
-  loadOrders();
-  loadSlides();
-  loadTheme();
+  loadProducts().catch(e => { console.error("Products load failed:", e); showToast("প্রোডাক্ট লোড ব্যর্থ: " + (e.code || e.message)); });
+  loadOrders().catch(e => { console.error("Orders load failed:", e); showToast("অর্ডার লোড ব্যর্থ: " + (e.code || e.message)); });
+  loadSlides().catch(e => { console.error("Slides load failed:", e); showToast("স্লাইড লোড ব্যর্থ: " + (e.code || e.message)); });
+  loadTheme().catch(e => { console.error("Theme load failed:", e); showToast("থিম লোড ব্যর্থ: " + (e.code || e.message)); });
 }
 
 /* ---------- Variant fields: size chart (tshirt/pant) + ml rows (perfume) ---------- */
@@ -532,7 +532,7 @@ function fileToWebPDataURL(file, maxWidth = 1600, quality = 0.80) {
   });
 }
 
-async function saveProduct() {
+async async function saveProduct() {
   const name = document.getElementById("pName").value.trim();
   const category = document.getElementById("pCategory").value;
   const price = Number(document.getElementById("pPrice").value);
