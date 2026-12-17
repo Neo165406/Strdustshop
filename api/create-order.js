@@ -57,6 +57,22 @@ function makeInvoiceNumber() {
   return `SD-${part("year")}${part("month")}${part("day")}-${crypto.randomInt(10000000, 100000000)}`;
 }
 
+// Returns the stock as a number when the product tracks stock, otherwise null.
+// (Number(null) is 0, so a null/empty stock must not be treated as "0 in stock".)
+function trackedStock(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) return Number(value);
+  return null;
+}
+
+// A problem with the customer's order that should be reported back as 4xx.
+class OrderError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -88,7 +104,7 @@ module.exports = async (req, res) => {
   for (const item of requestedItems) {
     const id = String(item?.id || "").trim();
     const qty = Number(item?.qty);
-    if (!id || id.length > 128 || seen.has(id) || !Number.isInteger(qty) || qty < 1 || qty > 10) {
+    if (!id || id.length > 128 || id.includes("/") || seen.has(id) || !Number.isInteger(qty) || qty < 1 || qty > 10) {
       return res.status(400).json({ error: "Invalid cart items." });
     }
     seen.add(id);
@@ -97,58 +113,83 @@ module.exports = async (req, res) => {
 
   try {
     const db = getFirestore();
-    const products = await Promise.all(normalizedItems.map(item => db.collection("products").doc(item.id).get()));
-    const orderItems = [];
-    let subtotal = 0;
+    const refs = normalizedItems.map(item => db.collection("products").doc(item.id));
+    const orderRef = db.collection("orders").doc();
+    let result;
 
-    for (let i = 0; i < products.length; i++) {
-      const doc = products[i];
-      const requested = normalizedItems[i];
-      if (!doc.exists) return res.status(400).json({ error: "A product in your cart is no longer available." });
+    // Read stock, check it, decrement it and create the order in ONE transaction,
+    // so two customers can't both buy the last unit (and stock actually goes down).
+    await db.runTransaction(async tx => {
+      const docs = await tx.getAll(...refs);
+      const orderItems = [];
+      const stockUpdates = [];
+      let subtotal = 0;
 
-      const product = doc.data() || {};
-      const price = Number(product.price);
-      if (!Number.isFinite(price) || price <= 0) {
-        return res.status(400).json({ error: "A product has an invalid price. Please contact the shop." });
+      for (let i = 0; i < docs.length; i++) {
+        const doc = docs[i];
+        const requested = normalizedItems[i];
+        if (!doc.exists) throw new OrderError(400, "A product in your cart is no longer available.");
+
+        const product = doc.data() || {};
+        const price = Number(product.price);
+        if (!Number.isFinite(price) || price <= 0) {
+          throw new OrderError(400, "A product has an invalid price. Please contact the shop.");
+        }
+
+        const stock = trackedStock(product.stock);
+        if (stock !== null) {
+          if (stock < requested.qty) throw new OrderError(409, "A product does not have enough stock.");
+          stockUpdates.push({ ref: doc.ref, qty: requested.qty });
+        }
+
+        const images = Array.isArray(product.images) ? product.images : [];
+        orderItems.push({
+          id: doc.id,
+          name: String(product.name || "Product").slice(0, 160),
+          price,
+          image: typeof images[0] === "string" ? images[0] : "",
+          category: String(product.category || "").slice(0, 40),
+          qty: requested.qty,
+        });
+        subtotal += price * requested.qty;
       }
-      if (Number.isFinite(Number(product.stock)) && Number(product.stock) < requested.qty) {
-        return res.status(409).json({ error: "A product does not have enough stock." });
+
+      const deliveryFee = 70;
+      const invoiceNumber = makeInvoiceNumber();
+      const order = {
+        invoiceNumber,
+        customerName,
+        phone,
+        city,
+        address,
+        note,
+        items: orderItems,
+        subtotal,
+        deliveryFee,
+        total: subtotal + deliveryFee,
+        paymentMethod: "COD",
+        status: "pending",
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      };
+
+      for (const update of stockUpdates) {
+        tx.update(update.ref, { stock: admin.firestore.FieldValue.increment(-update.qty) });
       }
+      tx.set(orderRef, order);
+      result = { invoiceNumber, total: order.total };
+    });
 
-      const images = Array.isArray(product.images) ? product.images : [];
-      orderItems.push({
-        id: doc.id,
-        name: String(product.name || "Product").slice(0, 160),
-        price,
-        image: typeof images[0] === "string" ? images[0] : "",
-        category: String(product.category || "").slice(0, 40),
-        qty: requested.qty,
-      });
-      subtotal += price * requested.qty;
-    }
-
-    const deliveryFee = 70;
-    const invoiceNumber = makeInvoiceNumber();
-    const order = {
-      invoiceNumber,
-      customerName,
-      phone,
-      city,
-      address,
-      note,
-      items: orderItems,
-      subtotal,
-      deliveryFee,
-      total: subtotal + deliveryFee,
-      paymentMethod: "COD",
-      status: "pending",
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    };
-
-    await db.collection("orders").add(order);
-    return res.status(201).json({ invoiceNumber, total: order.total });
+    return res.status(201).json(result);
   } catch (error) {
-    console.error("Order creation failed:", error.message);
-    return res.status(500).json({ error: "Order could not be submitted right now." });
+    if (error instanceof OrderError) {
+      return res.status(error.status).json({ error: error.message });
+    }
+    console.error("Order creation failed:", error.code || "", error.message);
+    // Include the exact error code so a failed order can be diagnosed
+    // (e.g. 7 = Firestore PERMISSION_DENIED, 16 = UNAUTHENTICATED, or a config error).
+    return res.status(500).json({
+      error: "Order could not be submitted right now.",
+      code: String(error.code || error.name || "unknown"),
+    });
   }
 };
