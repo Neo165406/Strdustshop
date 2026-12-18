@@ -179,3 +179,19 @@ hr,.divider{border-color:#252B30!important}
   background:none!important;
   box-shadow:none!important;
 }
+
+
+/* Homepage hero: solid black background, no gradients or glow. */
+.hero,
+.hero-editorial,
+.hero-backdrop,
+.hero-visual {
+  background:#000000!important;
+}
+.hero-backdrop::before,
+.hero-visual::before {
+  display:none!important;
+  content:none!important;
+  background:none!important;
+  box-shadow:none!important;
+}
