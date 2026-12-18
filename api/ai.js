@@ -1,12 +1,22 @@
 // api/ai.js  —  Vercel serverless function (Node 18+)
 // Hugging Face diye store er AI kaj: description, chat, translate, review, search
 //
+// Access:
+//   chat, search                      -> public (rate limited)
+//   description, translate, review    -> admin only (Authorization: Bearer <Firebase ID token of admin>)
+//
 // Vercel Environment Variables:
+//   FIREBASE_PROJECT_ID / FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY  (already set for api/upload-image.js)
 //   HF_TOKEN         (required)  huggingface.co/settings/tokens theke "Make calls to Inference Providers" permission soho token
 //   HF_CHAT_MODEL    (optional)  default: Qwen/Qwen2.5-72B-Instruct
 //   HF_EMBED_MODEL   (optional)  default: BAAI/bge-m3
 //   STORE_INFO       (optional)  chatbot er jonno store er info (delivery, return, payment, contact)
 //   ALLOWED_ORIGIN   (optional)  jemon https://yourstore.vercel.app  (default: *)
+
+const admin = require('firebase-admin');
+
+const ADMIN_UID = '7SCAqsPiImVxSo65ZxBXT9Er8HA3';
+const ADMIN_TASKS = new Set(['description', 'translate', 'review']);
 
 const HF_TOKEN = process.env.HF_TOKEN;
 const CHAT_MODEL = process.env.HF_CHAT_MODEL || 'Qwen/Qwen2.5-72B-Instruct';
@@ -40,6 +50,32 @@ class ApiError extends Error {
 }
 
 const clip = (s, n) => String(s == null ? '' : s).slice(0, n);
+
+function getAuth() {
+  const { FIREBASE_PROJECT_ID: projectId, FIREBASE_CLIENT_EMAIL: clientEmail, FIREBASE_PRIVATE_KEY: privateKey } = process.env;
+  if (!projectId || !clientEmail || !privateKey) {
+    throw new ApiError('FIREBASE_NOT_CONFIGURED', 503, 'Firebase Admin environment variables are not configured');
+  }
+  if (!admin.apps.length) {
+    admin.initializeApp({
+      credential: admin.credential.cert({ projectId, clientEmail, privateKey: String(privateKey).replace(/\\n/g, '\n').trim() }),
+    });
+  }
+  return admin.auth();
+}
+
+async function requireAdmin(req) {
+  const authorization = String(req.headers.authorization || '');
+  if (!authorization.startsWith('Bearer ')) throw new ApiError('SIGN_IN_REQUIRED', 401, 'Sign-in required');
+  let decoded;
+  try {
+    decoded = await getAuth().verifyIdToken(authorization.slice(7));
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    throw new ApiError('INVALID_TOKEN', 401, e.code || e.message);
+  }
+  if (decoded.uid !== ADMIN_UID) throw new ApiError('ADMIN_REQUIRED', 403, 'Admin access required');
+}
 
 async function hfFetch(url, body) {
   if (!HF_TOKEN) throw new ApiError('MISSING_HF_TOKEN', 500, 'HF_TOKEN environment variable is not set');
@@ -196,7 +232,7 @@ const tasks = {
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGIN);
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'METHOD_NOT_ALLOWED', message: 'Use POST' });
 
@@ -209,6 +245,7 @@ module.exports = async (req, res) => {
     if (!fn) {
       return res.status(400).json({ error: 'UNKNOWN_TASK', message: `task must be one of: ${Object.keys(tasks).join(', ')}` });
     }
+    if (ADMIN_TASKS.has(body.task)) await requireAdmin(req);
     const result = await fn(body);
     return res.status(200).json(result);
   } catch (e) {
