@@ -163,3 +163,35 @@
   .product-orbit-showcase .ps-orbit-layout{min-height:0!important}
   .ps-orbit-scene{width:100%;touch-action:pan-y}
 }
+
+
+/* Powder Blue / Pure White / Racing Orange orbital hero refresh.
+   Explicitly remove the former charcoal sphere and retain only fine orbit lines. */
+.hero-editorial{
+  background:#FFFFFF!important;color:#20242B!important;border-color:#E5E9EA!important;
+}
+.hero-backdrop{
+  background:linear-gradient(135deg,#FFFFFF 0%,#F8FBFB 55%,#EAF3F2 100%)!important;
+}
+.ps-orbit-scene,
+.ps-orbit-scene::before,
+.ps-orbit-scene::after,
+.ps-orbit-glow{
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.ps-orbit-scene::before,.ps-orbit-scene::after,.ps-orbit-glow{display:none!important;content:none!important}
+.ps-orbit-ring{border-color:rgba(168,201,200,.72)!important}
+.ps-ring-two{border-color:rgba(244,91,11,.22)!important}
+.ps-orbit-product{background:transparent!important}
+.ps-orbit-product img{mix-blend-mode:multiply;filter:drop-shadow(0 9px 14px rgba(32,36,43,.10))!important}
+.ps-orbit-product.is-selected{filter:drop-shadow(0 7px 15px rgba(244,91,11,.16))!important}
+.ps-product-shadow{background:rgba(168,201,200,.18)!important;filter:blur(10px)}
+.ps-orbit-hint{color:#68747A!important}
+.product-orbit-showcase .ps-eyebrow{color:#D94A05!important}
+.product-orbit-showcase .ps-name{color:#20242B!important}
+.product-orbit-showcase .ps-price{color:#20242B!important}
+.product-orbit-showcase .ps-cta{background:#F45B0B!important;color:#FFFFFF!important}
+.product-orbit-showcase .ps-cta:hover{background:#D94A05!important}
+.ps-orbit-pager .ps-prev,.ps-orbit-pager .ps-next{border-color:#A8C9C8!important;color:#20242B!important}
+.ps-orbit-pager .ps-prev:hover,.ps-orbit-pager .ps-next:hover{background:#F45B0B!important;border-color:#F45B0B!important;color:#FFFFFF!important}
