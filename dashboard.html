@@ -823,12 +823,22 @@ async function saveTheme() {
   btn.disabled = true;
   btn.innerHTML = `<span class="spinner"></span> সেভ হচ্ছে...`;
   try {
-    await db.collection("settings").doc("site").set({ accentColor, heroSub, heroBadge, heroOrbitProductIds, heroOrbitImages: savedHeroOrbitImages, heroOrbitEnabled, heroOrbitSpeed, heroOrbitAutoAdvance }, { merge: true });
+    const user = auth.currentUser;
+    if (!user) throw new Error("Admin login session নেই। আবার লগইন করুন।");
+    const token = await user.getIdToken(true);
+    const response = await fetch("/api/save-theme", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify({ accentColor, heroSub, heroBadge, heroOrbitProductIds, heroOrbitImages: savedHeroOrbitImages, heroOrbitEnabled, heroOrbitSpeed, heroOrbitAutoAdvance })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Theme save API failed (" + response.status + ")");
     savedHeroOrbitProductIds = heroOrbitProductIds;
     renderHeroOrbitProductChoices();
     showToast("থিম সেভ হয়েছে ✅ — সাইট রিফ্রেশ করলে দেখা যাবে");
   } catch (e) {
-    showToast("সেভ করা যায়নি — আবার চেষ্টা করুন");
+    console.error("Theme save failed:", e);
+    showToast("সেভ করা যায়নি: " + (e.message || "আবার চেষ্টা করুন"));
   }
   btn.disabled = false;
   btn.textContent = "থিম সেভ করুন";
