@@ -2,11 +2,6 @@ name: StrDustShop SEO Agent — Deep Audit
 
 on:
   workflow_dispatch:
-    inputs:
-      max_pages:
-        description: "Maximum sitemap pages to inspect"
-        required: false
-        default: "100"
   pull_request:
     branches: [main]
     paths:
@@ -25,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: strdustshop-seo-agent-${{ github.ref }}
+  group: strdustshop-seo-agent
   cancel-in-progress: true
 
 jobs:
@@ -43,24 +38,19 @@ jobs:
           python-version: "3.12"
 
       - name: Run read-only technical SEO audit
-        id: audit
-        env:
-          SEO_BASE_URL: https://strdustshop.vercel.app
-          MAX_PAGES: ${{ inputs.max_pages || '100' }}
-          MAX_LINKS: "80"
         run: |
           python -m py_compile scripts/seo_audit.py
           python scripts/seo_audit.py \
-            --base-url "$SEO_BASE_URL" \
-            --max-pages "$MAX_PAGES" \
-            --max-links "$MAX_LINKS" \
+            --base-url "https://strdustshop.vercel.app" \
+            --max-pages 100 \
+            --max-links 80 \
             --output-dir audit-output
 
       - name: Upload SEO audit reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: strdustshop-deep-seo-audit-${{ github.run_number }}
+          name: strdustshop-deep-seo-audit
           path: audit-output/
           if-no-files-found: warn
           retention-days: 30
