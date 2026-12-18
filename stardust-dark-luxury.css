@@ -133,3 +133,38 @@ hr,.divider{border-color:#252B30!important}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 }
+
+
+/* Hero refinement: remove the grey spherical glow; retain only transparent product orbit. */
+.hero-visual.product-orbit-showcase{
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+.product-orbit-showcase .ps-orbit-scene,
+.product-orbit-showcase .ps-orbit-items{
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.product-orbit-showcase .ps-orbit-glow{
+  display:none!important;
+  opacity:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.product-orbit-showcase .ps-orbit-ring{
+  border-color:rgba(196,201,209,.34)!important;
+  box-shadow:0 0 12px rgba(196,201,209,.035)!important;
+}
+.product-orbit-showcase .ps-ring-two{
+  border-color:rgba(196,201,209,.20)!important;
+}
+.product-orbit-showcase .ps-product-shadow{
+  background:rgba(0,200,83,.10)!important;
+  filter:blur(12px)!important;
+  opacity:.35!important;
+}
+.product-orbit-showcase .ps-orbit-product img{
+  mix-blend-mode:normal!important;
+  filter:drop-shadow(0 10px 18px rgba(0,0,0,.38))!important;
+}
