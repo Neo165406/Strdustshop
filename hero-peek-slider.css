@@ -163,3 +163,41 @@
   .product-orbit-showcase .ps-orbit-layout{min-height:0!important}
   .ps-orbit-scene{width:100%;touch-action:pan-y}
 }
+
+/* Remove the legacy grey sphere behind the new transparent orbit. */
+.hero-visual.product-orbit-showcase:not(.has-image)::before,
+.hero-visual.product-orbit-showcase::before{
+  content:none!important;display:none!important;background:none!important;
+  box-shadow:none!important;border:0!important
+}
+.hero-visual.product-orbit-showcase:not(.has-image){
+  background:transparent!important
+}
+.hero-visual.product-orbit-showcase::after{
+  content:none!important;display:none!important
+}
+
+/* Slow, continuous orbital-circle motion; the circles remain outlines only. */
+.product-orbit-showcase .ps-orbit-ring{
+  transform-origin:50% 50%;
+  will-change:transform;
+  animation:ps-orbit-circle-turn 34s linear infinite
+}
+.product-orbit-showcase .ps-ring-two{
+  animation:ps-orbit-circle-counter 46s linear infinite
+}
+@keyframes ps-orbit-circle-turn{
+  from{transform:translate(-50%,-50%) rotate(-24deg)}
+  to{transform:translate(-50%,-50%) rotate(336deg)}
+}
+@keyframes ps-orbit-circle-counter{
+  from{transform:translate(-50%,-50%) rotate(58deg)}
+  to{transform:translate(-50%,-50%) rotate(-302deg)}
+}
+.product-orbit-showcase .ps-orbit-product{
+  transition:transform .72s cubic-bezier(.22,.75,.18,1),opacity .55s ease,filter .55s ease
+}
+@media(prefers-reduced-motion:reduce){
+  .product-orbit-showcase .ps-orbit-ring{animation:none!important}
+  .product-orbit-showcase .ps-orbit-product{transition:none!important}
+}
