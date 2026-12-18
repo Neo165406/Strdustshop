@@ -11,8 +11,11 @@
   const imageOf = product => Array.isArray(product.images) ? product.images.find(Boolean) : "";
   const money = price => typeof formatTaka === "function" ? formatTaka(price) : "৳" + Number(price || 0).toLocaleString("en-BD");
 
-  function render(products) {
-    const items = products.filter(p => imageOf(p) && Number(p.stock) !== 0).slice(0, 12);
+  function render(products, settings = {}) {
+    const available = products.filter(p => imageOf(p) && Number(p.stock) !== 0);
+    const selectedIds = Array.isArray(settings.heroOrbitProductIds) ? settings.heroOrbitProductIds : [];
+    const selected = selectedIds.length ? available.filter(p => selectedIds.includes(p.id)) : available.filter(p => p.featured).concat(available.filter(p => !p.featured));
+    const items = selected.slice(0, 12);
     if (!items.length) return;
 
     copy.hidden = true;
@@ -132,7 +135,7 @@
       }
       if(lastFrame){
         const delta=Math.min(40,timestamp-lastFrame);
-        rotY += delta*.013;
+        rotY += delta*(Number.isFinite(Number(settings.heroOrbitSpeed)) ? Number(settings.heroOrbitSpeed) : .013);
         positionOrbit();
       }
       lastFrame=timestamp;
@@ -140,9 +143,9 @@
     }
     function start(){
       stop();
-      if(visible && !document.hidden && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+      if(visible && !document.hidden && settings.heroOrbitEnabled !== false && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
         animationFrame=requestAnimationFrame(animateOrbit);
-        if(items.length>1)timer=setInterval(()=>{show(current+1,false);},5200);
+        if(items.length>1 && settings.heroOrbitAutoAdvance !== false)timer=setInterval(()=>{show(current+1,false);},5200);
       }
     }
     function move(step){show(current+step);start();}
