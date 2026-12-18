@@ -195,3 +195,7 @@
 .product-orbit-showcase .ps-cta:hover{background:#D94A05!important}
 .ps-orbit-pager .ps-prev,.ps-orbit-pager .ps-next{border-color:#A8C9C8!important;color:#20242B!important}
 .ps-orbit-pager .ps-prev:hover,.ps-orbit-pager .ps-next:hover{background:#F45B0B!important;border-color:#F45B0B!important;color:#FFFFFF!important}
+
+
+/* Admin-selected PNGs can use a subtle perspective treatment in 3D-look mode. */
+.ps-orbit-product.is-3d-image img{transform:perspective(720px) rotateY(-14deg) rotateX(7deg)!important;filter:drop-shadow(0 18px 24px rgba(0,0,0,.38))!important}
