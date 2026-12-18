@@ -168,3 +168,14 @@ hr,.divider{border-color:#252B30!important}
   mix-blend-mode:normal!important;
   filter:drop-shadow(0 10px 18px rgba(0,0,0,.38))!important;
 }
+
+
+/* Hero cleanup: remove the decorative black/grey sphere behind the carousel. */
+.hero-visual::before,
+.hero-visual:not(.has-image)::before,
+.hero-visual:not(.product-orbit-showcase)::before{
+  content:none!important;
+  display:none!important;
+  background:none!important;
+  box-shadow:none!important;
+}
