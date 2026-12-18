@@ -12,7 +12,7 @@
   const money = price => typeof formatTaka === "function" ? formatTaka(price) : "৳" + Number(price || 0).toLocaleString("en-BD");
 
   function render(products) {
-    const items = products.filter(p => imageOf(p) && p.stock !== 0).slice(0, 10);
+    const items = products.filter(p => imageOf(p) && Number(p.stock) !== 0).slice(0, 12);
     if (!items.length) return;
 
     copy.hidden = true;
@@ -50,7 +50,7 @@
     const cta = root.querySelector(".ps-cta");
     const counter = root.querySelector(".ps-counter");
     let current = 0, rotY = -18, rotX = -10, timer = null;
-    let dragging = false, moved = false, lastX = 0, lastY = 0, visible = true;
+    let dragging = false, moved = false, lastX = 0, lastY = 0, visible = true, suppressClickUntil = 0;
 
     const points = items.map((p,i) => {
       const y = 1 - (i / Math.max(1,items.length-1)) * 2;
@@ -113,7 +113,7 @@
       }
       if(rotateTo){
         const point=points[current];
-        rotY=-Math.atan2(point.x,point.z)*180/Math.PI;
+        rotY=Math.atan2(point.x,point.z)*180/Math.PI;
         rotX=Math.atan2(point.y,Math.sqrt(point.x*point.x+point.z*point.z))*180/Math.PI;
       }
       positionOrbit();
@@ -131,24 +131,32 @@
     orbit.addEventListener("click",event=>{
       const button=event.target.closest(".ps-orbit-product");
       if(!button)return;
-      if(moved){moved=false;return;}
+      if(moved || Date.now() < suppressClickUntil){moved=false;suppressClickUntil=0;return;}
       show(Number(button.dataset.index));start();
     });
-    scene.addEventListener("pointerdown",event=>{
-      if(event.target.closest(".ps-orbit-product"))return;
-      dragging=true;moved=false;lastX=event.clientX;lastY=event.clientY;
-      scene.classList.add("is-dragging");scene.setPointerCapture?.(event.pointerId);stop();
-    });
-    scene.addEventListener("pointermove",event=>{
+    const dragMove=event=>{
       if(!dragging)return;
       const dx=event.clientX-lastX,dy=event.clientY-lastY;
       if(Math.abs(dx)+Math.abs(dy)>2)moved=true;
       rotY+=dx*.48;rotX=Math.max(-65,Math.min(65,rotX-dy*.38));
       lastX=event.clientX;lastY=event.clientY;positionOrbit();
+    };
+    const endDrag=()=>{
+      if(!dragging)return;
+      dragging=false;scene.classList.remove("is-dragging");
+      window.removeEventListener("pointermove",dragMove);
+      if(moved)suppressClickUntil=Date.now()+350;
+      start();
+    };
+    scene.addEventListener("pointerdown",event=>{
+      if(event.pointerType==="mouse" && event.button!==0)return;
+      dragging=true;moved=false;lastX=event.clientX;lastY=event.clientY;
+      scene.classList.add("is-dragging");
+      window.addEventListener("pointermove",dragMove,{passive:true});
+      window.addEventListener("pointerup",endDrag,{once:true});
+      window.addEventListener("pointercancel",endDrag,{once:true});
+      stop();
     });
-    const endDrag=()=>{if(!dragging)return;dragging=false;scene.classList.remove("is-dragging");start();};
-    scene.addEventListener("pointerup",endDrag);
-    scene.addEventListener("pointercancel",endDrag);
     root.querySelector(".ps-prev").addEventListener("click",()=>move(-1));
     root.querySelector(".ps-next").addEventListener("click",()=>move(1));
     root.addEventListener("mouseenter",stop);
@@ -164,11 +172,19 @@
     show(0);start();
   }
 
-  document.addEventListener("DOMContentLoaded",async()=>{
+  async function boot(){
     try{
-      const products=window.__STRDUST_HOME_PRODUCTS__?await window.__STRDUST_HOME_PRODUCTS__:await fetchProducts({max:120});
+      // Prefer the server-rendered initial data so the orbit does not race
+      // the homepage DOMContentLoaded handler or make an unnecessary fetch.
+      const initial=window.__STRDUST_INITIAL_DATA__;
+      const pending=window.__STRDUST_HOME_PRODUCTS__;
+      const products=initial && Array.isArray(initial.products) && initial.products.length
+        ? initial.products
+        : pending ? await pending : await fetchProducts({max:120});
       const featured=products.filter(p=>p.featured);
       render(featured.length?featured.concat(products.filter(p=>!p.featured)):products);
     }catch(error){console.warn("StrDust 3D product orbit unavailable:",error);}
-  });
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});
+  else boot();
 })();

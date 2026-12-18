@@ -147,7 +147,7 @@ module.exports=async(req,res)=>{
     if(data.settings.heroCtaText) html=html.replace(/(<a href=")[^"]*(" class="btn btn-hero" id="heroCta">)[\s\S]*?(<\/a>)/,(m,before,middle,after)=>before+esc(data.settings.heroCtaLink||"/shop.html")+middle+esc(data.settings.heroCtaText)+' <span>→</span>'+after);
     const heroImage=data.slides[0]&&data.slides[0].image;
     const heroPreload=heroImage?'<link rel="preload" as="image" href="'+esc(imageUrl(heroImage,1200))+'" fetchpriority="high">\n':"";
-    const initialProducts=latest.slice();
+    const initialProducts=[...data.products.filter(p=>p.featured===true),...data.products.filter(p=>p.featured!==true)].slice(0,12);
     const heroFallback=data.products.find(p=>Array.isArray(p.images)&&p.images.some(Boolean));
     if(heroFallback&&!initialProducts.some(p=>p.id===heroFallback.id)) initialProducts.push(heroFallback);
     const initialData={
