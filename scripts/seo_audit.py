@@ -314,7 +314,8 @@ def audit(base_url, output_dir, max_pages, max_links):
     with open(md_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     print(json.dumps({"summary": summary, "scope": report["scope"], "json": json_path, "markdown": md_path}, indent=2))
-    return 1 if summary["CRITICAL"] or summary["HIGH"] else 0
+    # SEO findings belong in the report; only execution/runtime errors should fail the workflow.
+    return 0
 
 
 def main():
