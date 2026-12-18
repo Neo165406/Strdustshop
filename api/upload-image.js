@@ -1,7 +1,7 @@
 const admin = require("firebase-admin");
 const sharp = require("sharp");
 
-const ADMIN_UID = "7SCAqsPiImVxSo65ZxBXT9Er8HA3";
+const ADMIN_UIDS = ["7SCAqsPiImVxSo65ZxBXT9Er8HA3", "z8o3VpeObWhV8QQyHDoViPZLyRB2", "8iHjt6ua7ifhsebKcJXyNSolRc42"];
 const MAX_INPUT_BYTES = 7 * 1024 * 1024;
 
 function normalizePrivateKey(value) {
@@ -28,7 +28,7 @@ module.exports = async (req, res) => {
     const authorization = String(req.headers.authorization || "");
     if (!authorization.startsWith("Bearer ")) return res.status(401).json({ error: "Sign-in required" });
     const decoded = await getAuth().verifyIdToken(authorization.slice(7));
-    if (decoded.uid !== ADMIN_UID) return res.status(403).json({ error: "Admin access required" });
+    if (!ADMIN_UIDS.includes(decoded.uid)) return res.status(403).json({ error: "Admin access required" });
 
     const key = process.env.IMGBB_API_KEY;
     if (!key) return res.status(503).json({ error: "Image hosting is not configured. Add IMGBB_API_KEY to Vercel." });
