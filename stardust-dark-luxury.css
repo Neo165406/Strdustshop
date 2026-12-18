@@ -231,3 +231,50 @@ hr,.divider{border-color:#252B30!important}
 .footer-logo img {
   display:none!important;
 }
+
+
+/* Compact hero + continuous electron-like product orbit. */
+.hero-editorial{
+  min-height:0!important;
+  height:auto!important;
+}
+.hero-editorial .hero-inner{
+  min-height:0!important;
+  padding-top:18px!important;
+  padding-bottom:18px!important;
+}
+.product-orbit-showcase .ps-orbit-layout{
+  min-height:clamp(300px,31vw,410px)!important;
+  gap:clamp(18px,3.5vw,56px)!important;
+}
+.ps-orbit-scene{
+  height:clamp(270px,30vw,390px)!important;
+  max-width:560px!important;
+}
+.ps-orbit-ring{
+  width:72%!important;
+  height:68%!important;
+  border-color:rgba(244,243,239,.24)!important;
+}
+.ps-ring-two{
+  width:88%!important;
+  height:52%!important;
+  border-color:rgba(244,243,239,.13)!important;
+}
+@media(max-width:760px){
+  .hero-editorial .hero-inner{padding:10px 12px 14px!important}
+  .product-orbit-showcase .ps-orbit-layout{min-height:0!important}
+  .ps-orbit-scene{
+    height:clamp(220px,59vw,300px)!important;
+    max-width:420px!important;
+    margin:0 auto!important;
+  }
+  .product-orbit-showcase .ps-details{padding:6px 4px 12px!important}
+  .product-orbit-showcase .ps-index{margin:8px 0 6px!important}
+  .product-orbit-showcase .ps-name{font-size:clamp(27px,7.5vw,38px)!important}
+  .product-orbit-showcase .ps-size-area{margin:10px 0!important}
+  .ps-orbit-pager{margin-top:12px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .ps-orbit-product{transition:none!important}
+}
