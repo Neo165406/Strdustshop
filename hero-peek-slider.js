@@ -49,7 +49,7 @@
     const sizes = root.querySelector(".ps-size-area");
     const cta = root.querySelector(".ps-cta");
     const counter = root.querySelector(".ps-counter");
-    let current = 0, rotY = -18, rotX = -10, timer = null;
+    let current = 0, rotY = -18, rotX = -10, timer = null, animationFrame = null, lastFrame = 0;
     let dragging = false, moved = false, lastX = 0, lastY = 0, visible = true, suppressClickUntil = 0;
 
     const points = items.map((p,i) => {
@@ -119,11 +119,30 @@
       positionOrbit();
     }
 
-    function stop(){if(timer)clearInterval(timer);timer=null;}
+    function stop(){
+      if(timer)clearInterval(timer);
+      timer=null;
+      if(animationFrame)cancelAnimationFrame(animationFrame);
+      animationFrame=null;
+      lastFrame=0;
+    }
+    function animateOrbit(timestamp){
+      if(!visible || document.hidden || dragging || window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+        animationFrame=null;lastFrame=0;return;
+      }
+      if(lastFrame){
+        const delta=Math.min(40,timestamp-lastFrame);
+        rotY += delta*.013;
+        positionOrbit();
+      }
+      lastFrame=timestamp;
+      animationFrame=requestAnimationFrame(animateOrbit);
+    }
     function start(){
       stop();
-      if(visible && items.length>1 && !document.hidden && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
-        timer=setInterval(()=>{show(current+1);},4800);
+      if(visible && !document.hidden && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+        animationFrame=requestAnimationFrame(animateOrbit);
+        if(items.length>1)timer=setInterval(()=>{show(current+1,false);},5200);
       }
     }
     function move(step){show(current+step);start();}
