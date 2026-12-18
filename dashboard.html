@@ -123,7 +123,24 @@
           <label>হিরো ব্যাজ (উপরের ছোট লেখা)</label>
           <input type="text" id="tHeroBadge" placeholder="🔥 নতুন কালেকশনে ৩০% পর্যন্ত ছাড়">
         </div>
-        <button class="btn btn-aqua btn-block" id="saveThemeBtn">থিম সেভ করুন</button>
+        <div class="field" style="margin-top:24px;padding-top:20px;border-top:1px solid var(--border,#333);">
+          <h3 style="margin:0 0 8px;">🎠 হিরো অ্যানিমেশন অবজেক্ট</h3>
+          <p style="font-size:12px;color:var(--gray);margin-bottom:12px;">নিচের প্রোডাক্টগুলো 3D অরবিট অ্যানিমেশনে দেখাবে। কিছু নির্বাচন না করলে ফিচার্ড/স্টক থাকা প্রোডাক্ট স্বয়ংক্রিয়ভাবে দেখাবে।</p>
+          <div id="heroOrbitProductChoices" style="display:grid;gap:8px;max-height:280px;overflow:auto;padding:10px;border:1px solid var(--border,#333);border-radius:10px;">
+            <span style="color:var(--gray);font-size:13px;">প্রোডাক্ট লোড হচ্ছে...</span>
+          </div>
+        </div>
+        <div class="field">
+          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" id="tOrbitEnabled" checked style="width:auto;"> অটো-রোটেশন চালু রাখুন</label>
+        </div>
+        <div class="field">
+          <label>অরবিটের গতি: <strong id="tOrbitSpeedLabel">0.013</strong></label>
+          <input type="range" id="tOrbitSpeed" min="0.002" max="0.040" step="0.001" value="0.013">
+        </div>
+        <div class="field">
+          <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" id="tOrbitAutoAdvance" checked style="width:auto;"> নির্দিষ্ট সময় পর পর নির্বাচিত প্রোডাক্ট বদলাবে</label>
+        </div>
+        <button class="btn btn-aqua btn-block" id="saveThemeBtn">থিম ও অ্যানিমেশন সেভ করুন</button>
       </div>
     </section>
   </main>
@@ -283,6 +300,7 @@ let allOrders = [];
 let editingProductId = null;
 let currentImages = [];
 let productCategoryFilter = "";
+let savedHeroOrbitProductIds = [];
 
 /* Size charts per category — edit this list to change what shows up */
 const SIZE_CHARTS = {
@@ -395,6 +413,23 @@ async function loadProducts() {
   document.getElementById("statProducts").textContent = allProducts.length;
   document.getElementById("emptyStateCard").style.display = allProducts.length ? "none" : "block";
   renderProductsTable();
+  renderHeroOrbitProductChoices();
+}
+
+function renderHeroOrbitProductChoices() {
+  const host = document.getElementById("heroOrbitProductChoices");
+  if (!host) return;
+  const choices = allProducts.filter(p => Array.isArray(p.images) && p.images.some(Boolean) && Number(p.stock) !== 0);
+  if (!choices.length) {
+    host.innerHTML = '<span style="color:var(--gray);font-size:13px;">ছবিসহ কোনো স্টক প্রোডাক্ট নেই।</span>';
+    return;
+  }
+  host.innerHTML = choices.map(p => `
+    <label style="display:flex;align-items:center;gap:9px;font-size:13px;">
+      <input type="checkbox" class="hero-orbit-product-choice" value="${p.id}" ${savedHeroOrbitProductIds.includes(p.id) ? "checked" : ""} style="width:auto;">
+      <img src="${(p.images && p.images.find(Boolean)) || ""}" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:6px;">
+      <span>${String(p.name || "Unnamed product").replace(/[&<>"]/g, "")}</span>
+    </label>`).join("");
 }
 
 function renderProductsTable() {
@@ -724,6 +759,13 @@ async function loadTheme() {
       if (t.accentColor) document.getElementById("tAccentColor").value = t.accentColor;
       if (t.heroSub) document.getElementById("tHeroSub").value = t.heroSub;
       if (t.heroBadge) document.getElementById("tHeroBadge").value = t.heroBadge;
+      savedHeroOrbitProductIds = Array.isArray(t.heroOrbitProductIds) ? t.heroOrbitProductIds : [];
+      document.getElementById("tOrbitEnabled").checked = t.heroOrbitEnabled !== false;
+      document.getElementById("tOrbitSpeed").value = Number(t.heroOrbitSpeed) || 0.013;
+      document.getElementById("tOrbitSpeedLabel").textContent = Number(document.getElementById("tOrbitSpeed").value).toFixed(3);
+      document.getElementById("tOrbitAutoAdvance").checked = t.heroOrbitAutoAdvance !== false;
+    }
+    renderHeroOrbitProductChoices();
     }
   } catch (e) { /* no settings yet */ }
 }
@@ -732,11 +774,17 @@ async function saveTheme() {
   const accentColor = document.getElementById("tAccentColor").value;
   const heroSub = document.getElementById("tHeroSub").value.trim();
   const heroBadge = document.getElementById("tHeroBadge").value.trim();
+  const heroOrbitProductIds = [...document.querySelectorAll(".hero-orbit-product-choice:checked")].map(input => input.value);
+  const heroOrbitEnabled = document.getElementById("tOrbitEnabled").checked;
+  const heroOrbitSpeed = Number(document.getElementById("tOrbitSpeed").value);
+  const heroOrbitAutoAdvance = document.getElementById("tOrbitAutoAdvance").checked;
   const btn = document.getElementById("saveThemeBtn");
   btn.disabled = true;
   btn.innerHTML = `<span class="spinner"></span> সেভ হচ্ছে...`;
   try {
-    await db.collection("settings").doc("site").set({ accentColor, heroSub, heroBadge }, { merge: true });
+    await db.collection("settings").doc("site").set({ accentColor, heroSub, heroBadge, heroOrbitProductIds, heroOrbitEnabled, heroOrbitSpeed, heroOrbitAutoAdvance }, { merge: true });
+    savedHeroOrbitProductIds = heroOrbitProductIds;
+    renderHeroOrbitProductChoices();
     showToast("থিম সেভ হয়েছে ✅ — সাইট রিফ্রেশ করলে দেখা যাবে");
   } catch (e) {
     showToast("সেভ করা যায়নি — আবার চেষ্টা করুন");
@@ -745,6 +793,9 @@ async function saveTheme() {
   btn.textContent = "থিম সেভ করুন";
 }
 document.getElementById("saveThemeBtn").addEventListener("click", saveTheme);
+document.getElementById("tOrbitSpeed").addEventListener("input", e => {
+  document.getElementById("tOrbitSpeedLabel").textContent = Number(e.target.value).toFixed(3);
+});
 
 /* ---------- Orders ---------- */
 async function loadOrders() {
