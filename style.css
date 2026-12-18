@@ -1954,3 +1954,96 @@ input:focus,select:focus,textarea:focus { border-color:#c8c5bd !important; }
     font-size:31px !important;
   }
 }
+
+
+/* ==========================================================================
+   STRDUST NORTHFALL THEME — global palette across storefront + admin pages
+   Inspired by the supplied reference: midnight navy, signal yellow, warm ivory.
+   ========================================================================== */
+:root{
+  --aqua:#FFD21F;
+  --aqua-dark:#E9B900;
+  --aqua-darker:#C99B00;
+  --aqua-pale:#FFF1B8;
+  --aqua-pale-2:#FFF8DC;
+  --white:#F4F2EB;
+  --off-white:#ECEAE2;
+  --black:#171E2B;
+  --gray:#555D6A;
+  --gray-light:#818895;
+  --border:#D9D7CF;
+  --border-strong:#BFC1C4;
+  --danger:#C94136;
+  --danger-pale:#FBE9E6;
+  --shadow-sm:0 2px 12px rgba(18,25,38,.07);
+  --shadow-md:0 8px 30px rgba(18,25,38,.13);
+  --shadow-lg:0 20px 60px rgba(18,25,38,.18);
+}
+html{color-scheme:light}
+body{background:var(--off-white);color:var(--black)}
+p{color:var(--gray)}
+:focus-visible{outline-color:var(--aqua-dark)}
+.eyebrow{color:#A47C00}
+.btn-primary,.btn-aqua{
+  background:var(--aqua)!important;color:#171E2B!important;border-color:var(--aqua)!important
+}
+.btn-primary:hover,.btn-aqua:hover{background:#F0BD00!important;color:#111827!important;border-color:#F0BD00!important}
+.btn-outline{background:transparent!important;color:var(--black)!important;border-color:#9CA1AA!important}
+.btn-outline:hover{background:var(--aqua-pale-2)!important;border-color:var(--aqua-dark)!important}
+.site-header{
+  background:rgba(23,30,43,.98)!important;color:#F4F2EB!important;
+  border-bottom:1px solid #394354!important
+}
+.site-header a,.site-header .logo,.site-header .logo-brand{color:#F4F2EB!important}
+.site-header .main-nav a:hover,.site-header .main-nav a.active{color:var(--aqua)!important}
+.nav-toggle,.icon-btn,.lang-toggle{
+  background:#222C3D!important;color:#F4F2EB!important;border-color:#465164!important
+}
+.nav-toggle:hover,.icon-btn:hover,.lang-toggle:hover{background:#303C50!important;border-color:var(--aqua)!important}
+.mobile-menu{background:#171E2B!important;color:#F4F2EB!important;border-color:#3B4658!important}
+.mobile-menu a{color:#F4F2EB!important}
+.mobile-menu a:hover,.mobile-menu a.active{color:var(--aqua)!important;background:#263247!important}
+.announcement-bar{background:#111722!important;color:#E7E8EB!important;border-color:#394354!important}
+.announcement-inner i{color:#747E8D!important}
+.announcement-inner nav a:hover{color:var(--aqua)!important}
+.bestseller-banner{background:#222C3D!important}
+.bs-item{color:#F4F2EB!important}
+.bs-item .bs-name{color:#F4F2EB!important}
+.bs-item .bs-tag{color:var(--aqua)!important}
+.hero-editorial{background:#171E2B!important;border-color:#394354!important;color:#F4F2EB!important}
+.hero-editorial h1,.hero-editorial h2,.hero-editorial p{color:#F4F2EB!important}
+.hero-editorial .hero-accent,.hero-editorial strong{color:var(--aqua)!important}
+.hero-backdrop{background-color:#171E2B!important}
+.section{color:var(--black)}
+.section h2,.section h3,.section-title,.page-title{color:var(--black)!important}
+.card,.product-card,.summary-card,.result-card,.contact-card,.contact-form,.login-card,.stat-card,.modal,.modal-content,.table-card,.pay-option,.result-addr{
+  background:#F8F6F0!important;color:#171E2B!important;border-color:#D5D4CE!important;
+  box-shadow:0 5px 22px rgba(23,30,43,.07)
+}
+.card-title,.pd-title,.contact-card h4,.contact-form h3{color:#171E2B!important}
+.card p,.card-category,.card-price-old,.contact-card span,.form-field label{color:#5B6370!important}
+.card-media,.gallery-main{background:#E8E6DE!important}
+.card-price,.price,.pd-price{color:#171E2B!important}
+.badge,.tag,.chip,.category-chip,.filter-chip.active{
+  background:#FFE27A!important;color:#171E2B!important;border-color:#E4B900!important
+}
+.field input,.field select,.field textarea,input,select,textarea{
+  background:#FBFAF6;color:#171E2B;border-color:#C8C9C8
+}
+.field input:focus,.field select:focus,.field textarea:focus,input:focus,select:focus,textarea:focus{
+  border-color:#D4A900;outline-color:#D4A900
+}
+.site-footer{background:#171E2B!important;color:#D9DCE2!important;border-top:1px solid #394354}
+.footer-grid h4,.footer-logo{color:#F4F2EB!important}
+.footer-grid a:hover,.footer-bottom a:hover{color:var(--aqua)!important}
+.admin-side{background:#171E2B!important;color:#F4F2EB!important;border-right:1px solid #394354}
+.admin-side a.active{color:var(--aqua)!important;background:#29364B!important}
+.admin-main{background:#ECEAE2!important;color:#171E2B!important}
+.admin-main .card,.admin-main .stat-card,.admin-main .table-card{background:#F8F6F0!important;color:#171E2B!important}
+table th{background:#E8E5DA;color:#171E2B}
+table td{border-color:#D6D4CC}
+hr,.divider{border-color:#D5D4CE}
+::selection{background:#FFD21F;color:#171E2B}
+@media(max-width:860px){
+ .mobile-menu{box-shadow:0 16px 40px rgba(0,0,0,.28)}
+}
