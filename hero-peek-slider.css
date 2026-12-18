@@ -142,3 +142,24 @@
  .ps-orbit-pager{margin-top:20px}
 }
 @media(prefers-reduced-motion:reduce){.ps-orbit-product{transition:none!important}}
+
+/* Runtime hardening: keep the hero transparent and the 3D orbit interactive. */
+.hero-visual.product-orbit-showcase{
+  position:relative!important;inset:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+  width:100%!important;height:auto!important;min-height:0!important;overflow:visible!important;
+  display:block!important;background:transparent!important;isolation:isolate
+}
+.hero-visual.product-orbit-showcase::after{display:none!important;content:none!important}
+.hero-visual.product-orbit-showcase .hero-star,
+.hero-visual.product-orbit-showcase .hero-image-caption{display:none!important}
+.ps-orbit-layout{width:100%;position:relative;z-index:2}
+.ps-orbit-scene{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.ps-orbit-items{pointer-events:none}
+.ps-orbit-product{pointer-events:auto;transition:transform .34s cubic-bezier(.2,.72,.2,1),opacity .34s,filter .25s}
+.ps-orbit-product img{background:transparent!important;border:0;outline:0;pointer-events:none}
+.ps-orbit-ring,.ps-orbit-glow,.ps-orbit-hint{user-select:none}
+@media(max-width:760px){
+  .hero-visual.product-orbit-showcase{margin:0!important;padding:0!important}
+  .product-orbit-showcase .ps-orbit-layout{min-height:0!important}
+  .ps-orbit-scene{width:100%;touch-action:pan-y}
+}
