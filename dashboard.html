@@ -128,6 +128,11 @@
           <p style="font-size:12px;color:var(--gray);margin-bottom:12px;">নিচের প্রোডাক্টগুলো 3D অরবিট অ্যানিমেশনে দেখাবে। কিছু নির্বাচন না করলে ফিচার্ড/স্টক থাকা প্রোডাক্ট স্বয়ংক্রিয়ভাবে দেখাবে।</p>
           <div id="heroOrbitProductChoices" style="display:grid;gap:8px;max-height:280px;overflow:auto;padding:10px;border:1px solid var(--border,#333);border-radius:10px;">
             <span style="color:var(--gray);font-size:13px;">প্রোডাক্ট লোড হচ্ছে...</span>
+          <div style="margin-top:16px;">
+            <label for="heroOrbitImageInput">নিজের অ্যানিমেশন ছবি আপলোড করুন (PNG / JPG / WebP)</label>
+            <input id="heroOrbitImageInput" type="file" accept="image/png,image/jpeg,image/webp" multiple style="width:100%;margin:8px 0;">
+            <p style="font-size:12px;color:var(--gray);">প্রতিটি ছবির জন্য Normal বা 3D-look মোড বেছে নিন।</p>
+            <div id="heroOrbitImageChoices" style="display:grid;gap:10px;margin-top:10px;"></div>
           </div>
         </div>
         <div class="field">
@@ -301,6 +306,7 @@ let editingProductId = null;
 let currentImages = [];
 let productCategoryFilter = "";
 let savedHeroOrbitProductIds = [];
+let savedHeroOrbitImages = [];
 
 /* Size charts per category — edit this list to change what shows up */
 const SIZE_CHARTS = {
@@ -416,6 +422,39 @@ async function loadProducts() {
   renderHeroOrbitProductChoices();
 }
 
+function renderHeroOrbitImageChoices() {
+  const host = document.getElementById("heroOrbitImageChoices");
+  if (!host) return;
+  host.replaceChildren();
+  savedHeroOrbitImages.forEach((item, index) => {
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--border,#333);border-radius:9px;";
+    const image = document.createElement("img"); image.src = item.url; image.alt = "Animation image";
+    image.style.cssText = "width:58px;height:58px;object-fit:contain;background:#08090b;border-radius:7px;";
+    const mode = document.createElement("select"); mode.style.flex = "1";
+    mode.innerHTML = '<option value="normal">Normal Image</option><option value="3d">3D-look Image</option>';
+    mode.value = item.mode === "3d" ? "3d" : "normal";
+    mode.addEventListener("change", () => { savedHeroOrbitImages[index].mode = mode.value; });
+    const remove = document.createElement("button"); remove.type = "button"; remove.className = "btn btn-danger btn-sm"; remove.textContent = "Remove";
+    remove.addEventListener("click", () => { savedHeroOrbitImages.splice(index, 1); renderHeroOrbitImageChoices(); });
+    row.append(image, mode, remove); host.appendChild(row);
+  });
+}
+document.getElementById("heroOrbitImageInput").addEventListener("change", async event => {
+  const input = event.target, files = Array.from(input.files || []);
+  if (!files.length) return;
+  input.disabled = true;
+  try {
+    for (const file of files) {
+      if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error("শুধু PNG, JPG বা WebP ছবি দিন");
+      const url = await uploadToImgbb(file);
+      savedHeroOrbitImages.push({ url: url, mode: "normal" });
+      renderHeroOrbitImageChoices();
+    }
+    showToast("অ্যানিমেশন ছবি আপলোড হয়েছে। থিম সেভ করুন।");
+  } catch (error) { showToast("ছবি আপলোড ব্যর্থ: " + (error.message || "অজানা সমস্যা")); }
+  finally { input.disabled = false; input.value = ""; }
+});
 function renderHeroOrbitProductChoices() {
   const host = document.getElementById("heroOrbitProductChoices");
   if (!host) return;
@@ -760,12 +799,14 @@ async function loadTheme() {
       if (t.heroSub) document.getElementById("tHeroSub").value = t.heroSub;
       if (t.heroBadge) document.getElementById("tHeroBadge").value = t.heroBadge;
       savedHeroOrbitProductIds = Array.isArray(t.heroOrbitProductIds) ? t.heroOrbitProductIds : [];
+      savedHeroOrbitImages = Array.isArray(t.heroOrbitImages) ? t.heroOrbitImages.filter(x => x && typeof x.url === 'string') : [];
       document.getElementById("tOrbitEnabled").checked = t.heroOrbitEnabled !== false;
       document.getElementById("tOrbitSpeed").value = Number(t.heroOrbitSpeed) || 0.013;
       document.getElementById("tOrbitSpeedLabel").textContent = Number(document.getElementById("tOrbitSpeed").value).toFixed(3);
       document.getElementById("tOrbitAutoAdvance").checked = t.heroOrbitAutoAdvance !== false;
     }
     renderHeroOrbitProductChoices();
+    renderHeroOrbitImageChoices();
   } catch (e) { /* no settings yet */ }
 }
 
@@ -781,7 +822,7 @@ async function saveTheme() {
   btn.disabled = true;
   btn.innerHTML = `<span class="spinner"></span> সেভ হচ্ছে...`;
   try {
-    await db.collection("settings").doc("site").set({ accentColor, heroSub, heroBadge, heroOrbitProductIds, heroOrbitEnabled, heroOrbitSpeed, heroOrbitAutoAdvance }, { merge: true });
+    await db.collection("settings").doc("site").set({ accentColor, heroSub, heroBadge, heroOrbitProductIds, heroOrbitImages: savedHeroOrbitImages, heroOrbitEnabled, heroOrbitSpeed, heroOrbitAutoAdvance }, { merge: true });
     savedHeroOrbitProductIds = heroOrbitProductIds;
     renderHeroOrbitProductChoices();
     showToast("থিম সেভ হয়েছে ✅ — সাইট রিফ্রেশ করলে দেখা যাবে");
