@@ -2047,3 +2047,76 @@ hr,.divider{border-color:#D5D4CE}
 @media(max-width:860px){
  .mobile-menu{box-shadow:0 16px 40px rgba(0,0,0,.28)}
 }
+
+
+/* ==========================================================================
+   STRDUST POWDER / WHITE / RACING ORANGE — storefront + admin palette
+   ========================================================================== */
+:root{
+  --aqua:#F45B0B;
+  --aqua-dark:#D94A05;
+  --aqua-darker:#B83C00;
+  --aqua-pale:#FFF0E8;
+  --aqua-pale-2:#FFF7F2;
+  --white:#FFFFFF;
+  --off-white:#FFFFFF;
+  --black:#20242B;
+  --gray:#626B76;
+  --gray-light:#929BA5;
+  --border:#E5E9EA;
+  --border-strong:#C9D9D9;
+  --danger:#C83B32;
+  --danger-pale:#FBEAE8;
+  --shadow-sm:0 2px 12px rgba(32,36,43,.05);
+  --shadow-md:0 8px 30px rgba(32,36,43,.09);
+  --shadow-lg:0 20px 60px rgba(32,36,43,.13);
+}
+html{color-scheme:light}
+body{background:#FFFFFF!important;color:#20242B}
+p{color:#626B76}
+:focus-visible{outline-color:#F45B0B}
+.eyebrow{color:#D94A05}
+.site-header{background:#A8C9C8!important;color:#20242B!important;border-color:#8FB8B7!important}
+.site-header a,.site-header .logo,.site-header .logo-brand{color:#20242B!important}
+.site-header .main-nav a:hover,.site-header .main-nav a.active{color:#D94A05!important}
+.nav-toggle,.icon-btn,.lang-toggle{background:rgba(255,255,255,.68)!important;color:#20242B!important;border-color:rgba(32,36,43,.18)!important}
+.nav-toggle:hover,.icon-btn:hover,.lang-toggle:hover{background:#FFFFFF!important;border-color:#F45B0B!important}
+.mobile-menu{background:#A8C9C8!important;color:#20242B!important;border-color:#8FB8B7!important}
+.mobile-menu a{color:#20242B!important}
+.mobile-menu a:hover,.mobile-menu a.active{color:#D94A05!important;background:rgba(255,255,255,.55)!important}
+.announcement-bar{background:#20242B!important;color:#FFFFFF!important;border-color:#20242B!important}
+.announcement-inner i{color:#A8C9C8!important}
+.announcement-inner nav a:hover{color:#F45B0B!important}
+.bestseller-banner{background:#EAF3F2!important;color:#20242B!important}
+.bs-item,.bs-item .bs-name{color:#20242B!important}
+.bs-item .bs-tag{color:#D94A05!important}
+.hero-editorial{background:#FFFFFF!important;border-color:#E5E9EA!important;color:#20242B!important}
+.hero-editorial h1,.hero-editorial h2,.hero-editorial p{color:#20242B!important}
+.hero-editorial .hero-accent,.hero-editorial strong{color:#F45B0B!important}
+.hero-backdrop{background:linear-gradient(135deg,#FFFFFF 0%,#F7FBFB 56%,#EAF3F2 100%)!important}
+.btn-primary,.btn-aqua,.btn-hero{background:#F45B0B!important;color:#FFFFFF!important;border-color:#F45B0B!important}
+.btn-primary:hover,.btn-aqua:hover,.btn-hero:hover{background:#D94A05!important;color:#FFFFFF!important;border-color:#D94A05!important}
+.btn-outline{color:#20242B!important;border-color:#A8C9C8!important}
+.btn-outline:hover{background:#EAF3F2!important;border-color:#F45B0B!important}
+.card,.product-card,.summary-card,.result-card,.contact-card,.contact-form,.login-card,.stat-card,.modal,.modal-content,.table-card,.pay-option,.result-addr{
+  background:#FFFFFF!important;color:#20242B!important;border-color:#E5E9EA!important;
+  box-shadow:0 5px 22px rgba(32,36,43,.055)
+}
+.card-title,.pd-title,.contact-card h4,.contact-form h3{color:#20242B!important}
+.card p,.card-category,.card-price-old,.contact-card span,.form-field label{color:#626B76!important}
+.card-media,.gallery-main{background:#F0F6F5!important}
+.card-price,.price,.pd-price{color:#20242B!important}
+.badge,.tag,.chip,.category-chip,.filter-chip.active{background:#FFF0E8!important;color:#B83C00!important;border-color:#F45B0B!important}
+.field input,.field select,.field textarea,input,select,textarea{background:#FFFFFF;color:#20242B;border-color:#C9D9D9}
+.field input:focus,.field select:focus,.field textarea:focus,input:focus,select:focus,textarea:focus{border-color:#F45B0B;outline-color:#F45B0B}
+.site-footer{background:#20242B!important;color:#EAF3F2!important;border-top:1px solid #A8C9C8}
+.footer-grid h4,.footer-logo{color:#FFFFFF!important}
+.footer-grid a:hover,.footer-bottom a:hover{color:#F45B0B!important}
+.admin-side{background:#20242B!important;color:#FFFFFF!important;border-right:1px solid #A8C9C8}
+.admin-side a.active{color:#F45B0B!important;background:rgba(168,201,200,.15)!important}
+.admin-main{background:#F7FBFB!important;color:#20242B!important}
+.admin-main .card,.admin-main .stat-card,.admin-main .table-card{background:#FFFFFF!important;color:#20242B!important}
+table th{background:#EAF3F2;color:#20242B}
+table td{border-color:#E5E9EA}
+hr,.divider{border-color:#E5E9EA}
+::selection{background:#F45B0B;color:#FFFFFF}
