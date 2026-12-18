@@ -195,3 +195,39 @@ hr,.divider{border-color:#252B30!important}
   background:none!important;
   box-shadow:none!important;
 }
+
+
+/* STRDUST final wordmark: borderless, solid pearl white, Space Grotesk Medium. */
+.site-header .logo-brand,
+.site-header .logo-brand .logo-wordmark,
+.mobile-menu .mm-logo,
+.mobile-menu .mm-logo .logo-wordmark,
+.footer-logo,
+.footer-logo .logo-wordmark {
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+  color:#F4F3EF!important;
+  font-family:"Space Grotesk",system-ui,sans-serif!important;
+  font-size:clamp(25px,2.5vw,35px)!important;
+  font-weight:500!important;
+  letter-spacing:-.045em!important;
+  line-height:1!important;
+  text-transform:uppercase!important;
+  text-decoration:none!important;
+}
+.site-header .logo-brand .logo-wordmark::before,
+.site-header .logo-brand .logo-wordmark::after,
+.mobile-menu .mm-logo .logo-wordmark::before,
+.mobile-menu .mm-logo .logo-wordmark::after,
+.footer-logo .logo-wordmark::before,
+.footer-logo .logo-wordmark::after {
+  content:none!important;
+  display:none!important;
+}
+.site-header .logo-brand .brand-emblem,
+.mobile-menu .mm-logo .brand-emblem,
+.footer-logo img {
+  display:none!important;
+}
