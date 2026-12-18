@@ -55,3 +55,19 @@
 - Static assertions passed for all route keys, the Vercel category rewrite, absence of unsupported tag parameters and compatibility with the shared mobile-menu click/close behavior.
 - PR #19 merged by squash as `7bf058034e32765d01b4deaadd369aff227617e4`.
 - Vercel preview for PR #19 was successful before merge. The deployment status for the merge commit is pending at the latest check; verify before describing this navigation fix as live.
+
+
+## 18 December 2026 — Repository hygiene and API security
+
+- `api/ai.js`: was callable without sign-in, with wildcard CORS and an in-memory rate limiter that does not hold on serverless. It now requires a Firebase ID token for the admin UID (same check as `api/ai-image.js`), sends no CORS headers, and returns generic error messages; provider error bodies go to the server logs only. No page in the repository calls `/api/ai` (code search found none), so no front-end change was needed.
+- `README.md`: rewritten to match the repository (Vercel, flat file layout, eight categories, server-side `IMGBB_API_KEY`, admin-only AI endpoints).
+- `package.json`: renamed from `strdust-sitemap` to `strdust` and marked private.
+- Removed four unreferenced duplicate icon files (`*-1.png`).
+
+### Still open (needs the owner's input, not guessed)
+- Return Policy and Shipping Policy pages (footer Return Policy link is still `#`): real policy wording is required.
+- Product schema `brand`, `shippingDetails`, `hasMerchantReturnPolicy`: add only once the real policies exist.
+- Custom domain instead of `strdustshop.vercel.app`.
+- Sitemap `lastmod`: needs a verified updated-at field on products.
+- Confirm `firestore.rules` is published in Firebase Console and that the Vercel environment variables are set.
+- Live production verification of every change above after deployment.
