@@ -8,13 +8,14 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   }[ch]));
-  const imageOf = product => Array.isArray(product.images) ? product.images.find(Boolean) : "";
+  const imageOf = product => product.animationImage ? product.images?.[0] : (Array.isArray(product.images) ? product.images.find(Boolean) : "");
   const money = price => typeof formatTaka === "function" ? formatTaka(price) : "৳" + Number(price || 0).toLocaleString("en-BD");
 
   function render(products, settings = {}) {
     const available = products.filter(p => imageOf(p) && Number(p.stock) !== 0);
     const selectedIds = Array.isArray(settings.heroOrbitProductIds) ? settings.heroOrbitProductIds : [];
-    const selected = selectedIds.length ? available.filter(p => selectedIds.includes(p.id)) : available.filter(p => p.featured).concat(available.filter(p => !p.featured));
+    const uploaded = Array.isArray(settings.heroOrbitImages) ? settings.heroOrbitImages.filter(item => item && typeof item.url === "string") : [];
+    const selected = uploaded.length ? uploaded.map((item, index) => ({ id: "custom-orbit-" + index, name: "ORBIT OBJECT " + String(index + 1).padStart(2, "0"), images: [item.url], price: 0, animationImage: true, animationMode: item.mode === "3d" ? "3d" : "normal" })) : (selectedIds.length ? available.filter(p => selectedIds.includes(p.id)) : available.filter(p => p.featured).concat(available.filter(p => !p.featured)));
     const items = selected.slice(0, 12);
     if (!items.length) return;
 
@@ -63,7 +64,7 @@
     });
 
     orbit.innerHTML = items.map((p,i) => `
-      <button class="ps-orbit-product" type="button" data-index="${i}" aria-label="View ${esc(p.name)}">
+      <button class="ps-orbit-product ${p.animationMode === "3d" ? "is-3d-image" : "is-normal-image"}" type="button" data-index="${i}" aria-label="View ${esc(p.name)}">
         <span class="ps-product-shadow" aria-hidden="true"></span>
         <img src="${esc(typeof optimizedImageUrl === "function" ? optimizedImageUrl(imageOf(p),360) : imageOf(p))}" alt="${esc(p.name || "StrDust product")}" loading="lazy" decoding="async">
       </button>`).join("");
@@ -97,7 +98,10 @@
       current=(index+items.length)%items.length;
       const p=items[current];
       name.textContent=p.name || "Featured product";
-      price.textContent=money(p.price);
+      price.hidden = !!p.animationImage;
+      cta.hidden = !!p.animationImage;
+      sizes.hidden = !!p.animationImage;
+      price.textContent=p.animationImage ? "" : money(p.price);
       if(p.originalPrice && Number(p.originalPrice)>Number(p.price)){
         const old=document.createElement("del");
         old.textContent=money(p.originalPrice);
@@ -204,7 +208,10 @@
         ? initial.products
         : pending ? await pending : await fetchProducts({max:120});
       const featured=products.filter(p=>p.featured);
-      render(featured.length?featured.concat(products.filter(p=>!p.featured)):products);
+      let settings = {};
+      try { const snapshot = await db.collection("settings").doc("site").get(); if (snapshot.exists) settings = snapshot.data() || {}; }
+      catch (settingsError) { console.warn("Orbit settings unavailable:", settingsError); }
+      render(featured.length?featured.concat(products.filter(p=>!p.featured)):products, settings);
     }catch(error){console.warn("StrDust 3D product orbit unavailable:",error);}
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});
