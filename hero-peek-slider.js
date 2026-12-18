@@ -62,11 +62,12 @@
       const p = items[current];
       const src = imageOf(p);
       stage.classList.remove("is-entering","from-next","from-prev");
-      void stage.offsetWidth;
-      stage.classList.add("is-entering",direction > 0 ? "from-next" : "from-prev");
       image.src = typeof optimizedImageUrl === "function" ? optimizedImageUrl(src,960) : src;
       const srcset = typeof optimizedImageSrcSet === "function" ? optimizedImageSrcSet(src) : "";
       if (srcset) image.srcset = srcset; else image.removeAttribute("srcset");
+      // Restart the entrance animation after the new product image is assigned.
+      void stage.offsetWidth;
+      stage.classList.add("is-entering",direction > 0 ? "from-next" : "from-prev");
       image.alt = p.name || "StrDust featured product";
       name.textContent = p.name || "Featured product";
       price.textContent = money(p.price);
