@@ -272,11 +272,11 @@
 <script src="cart.js"></script>
 <script>
 /* ---------- Auth guard ---------- */
-const ADMIN_UID = "z8o3VpeObWhV8QQyHDoViPZLyRB2";
+const ADMIN_UIDS = ["z8o3VpeObWhV8QQyHDoViPZLyRB2", "8iHjt6ua7ifhsebKcJXyNSolRc42"];
 document.getElementById("authGate").classList.remove("hidden");
 auth.onAuthStateChanged(user => {
   if (!user) { window.location.href = "login.html"; return; }
-  if (user.uid !== ADMIN_UID) { alert("এই অ্যাকাউন্টের Admin access নেই।"); auth.signOut(); window.location.href = "login.html"; return; }
+  if (!ADMIN_UIDS.includes(user.uid)) { alert("এই অ্যাকাউন্টের Admin access নেই।"); auth.signOut(); window.location.href = "login.html"; return; }
   document.getElementById("authGate").classList.add("hidden");
   document.getElementById("adminShell").classList.remove("hidden");
   init();
