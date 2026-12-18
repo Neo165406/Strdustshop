@@ -1,5 +1,5 @@
-/* StrDust product-led homepage hero carousel.
-   Uses the existing cached homepage product list and existing product URL/price helpers. */
+/* StrDust interactive transparent 3D product-orbit hero.
+   Product records and prices are read-only; existing store helpers remain the source of truth. */
 (() => {
   const root = document.getElementById("heroVisual");
   const copy = document.querySelector(".hero-editorial .hero-copy");
@@ -12,137 +12,163 @@
   const money = price => typeof formatTaka === "function" ? formatTaka(price) : "৳" + Number(price || 0).toLocaleString("en-BD");
 
   function render(products) {
-    const items = products.filter(p => imageOf(p) && p.stock !== 0).slice(0,12);
+    const items = products.filter(p => imageOf(p) && p.stock !== 0).slice(0, 10);
     if (!items.length) return;
 
-    // Replace only the hero content. The featured/new-arrival grids below remain intact.
     copy.hidden = true;
-    root.classList.add("product-showcase");
+    root.classList.add("product-showcase", "product-orbit-showcase");
     root.innerHTML = `
-      <div class="product-showcase-main" aria-label="Featured products">
-        <div class="ps-stage">
-          <div class="ps-image-wrap"><img class="ps-image" alt="" fetchpriority="high" decoding="async"></div>
-          <div class="ps-details" aria-live="polite">
-            <span class="ps-eyebrow">STRDUST / FEATURED</span>
-            <p class="ps-index"></p>
-            <h2 class="ps-name"></h2>
-            <div class="ps-price"></div>
-            <div class="ps-size-area"></div>
-            <a class="ps-cta" href="shop.html">VIEW PRODUCT <span aria-hidden="true">↗</span></a>
-          </div>
+      <div class="product-showcase-main ps-orbit-layout">
+        <div class="ps-orbit-scene" role="group" aria-label="Interactive 3D product carousel. Drag to rotate.">
+          <div class="ps-orbit-glow" aria-hidden="true"></div>
+          <div class="ps-orbit-ring ps-ring-one" aria-hidden="true"></div>
+          <div class="ps-orbit-ring ps-ring-two" aria-hidden="true"></div>
+          <div class="ps-orbit-items"></div>
+          <span class="ps-orbit-hint">DRAG TO EXPLORE <span aria-hidden="true">↔</span></span>
         </div>
-        <div class="ps-footer">
-          <div class="ps-thumbnails" aria-label="Choose featured product"></div>
-          <div class="ps-controls">
-            <span class="ps-counter" aria-live="polite"></span>
+        <div class="ps-details" aria-live="polite">
+          <span class="ps-eyebrow">STRDUST / FEATURED</span>
+          <p class="ps-index"></p>
+          <h2 class="ps-name"></h2>
+          <div class="ps-price"></div>
+          <div class="ps-size-area"></div>
+          <a class="ps-cta" href="shop.html">VIEW PRODUCT <span aria-hidden="true">↗</span></a>
+          <div class="ps-orbit-pager" aria-label="Product navigation">
             <button class="ps-prev" type="button" aria-label="Previous product">←</button>
+            <span class="ps-counter" aria-live="polite"></span>
             <button class="ps-next" type="button" aria-label="Next product">→</button>
           </div>
         </div>
       </div>`;
 
-    const image = root.querySelector(".ps-image");
-    const stage = root.querySelector(".ps-stage");
+    const scene = root.querySelector(".ps-orbit-scene");
+    const orbit = root.querySelector(".ps-orbit-items");
     const name = root.querySelector(".ps-name");
     const price = root.querySelector(".ps-price");
     const indexLabel = root.querySelector(".ps-index");
     const sizes = root.querySelector(".ps-size-area");
     const cta = root.querySelector(".ps-cta");
-    const thumbs = root.querySelector(".ps-thumbnails");
     const counter = root.querySelector(".ps-counter");
-    let current = 0, timer = null, visible = true, touchX = 0, touchY = 0;
+    let current = 0, rotY = -18, rotX = -10, timer = null;
+    let dragging = false, moved = false, lastX = 0, lastY = 0, visible = true;
 
-    thumbs.innerHTML = items.map((p,i) => `
-      <button class="ps-thumb" type="button" data-index="${i}" aria-label="Show ${esc(p.name)}">
-        <img src="${esc(typeof optimizedImageUrl === "function" ? optimizedImageUrl(imageOf(p),160) : imageOf(p))}" alt="" loading="lazy" decoding="async">
+    const points = items.map((p,i) => {
+      const y = 1 - (i / Math.max(1,items.length-1)) * 2;
+      const radius = Math.sqrt(Math.max(0,1-y*y));
+      const theta = Math.PI * (3 - Math.sqrt(5)) * i;
+      return {x:Math.cos(theta)*radius,y,z:Math.sin(theta)*radius};
+    });
+
+    orbit.innerHTML = items.map((p,i) => `
+      <button class="ps-orbit-product" type="button" data-index="${i}" aria-label="View ${esc(p.name)}">
+        <span class="ps-product-shadow" aria-hidden="true"></span>
+        <img src="${esc(typeof optimizedImageUrl === "function" ? optimizedImageUrl(imageOf(p),360) : imageOf(p))}" alt="${esc(p.name || "StrDust product")}" loading="lazy" decoding="async">
       </button>`).join("");
 
-    function show(index, direction = 1) {
-      current = (index + items.length) % items.length;
-      const p = items[current];
-      const src = imageOf(p);
-      stage.classList.remove("is-entering","from-next","from-prev");
-      void stage.offsetWidth;
-      stage.classList.add("is-entering",direction > 0 ? "from-next" : "from-prev");
-      image.src = typeof optimizedImageUrl === "function" ? optimizedImageUrl(src,960) : src;
-      const srcset = typeof optimizedImageSrcSet === "function" ? optimizedImageSrcSet(src) : "";
-      if (srcset) image.srcset = srcset; else image.removeAttribute("srcset");
-      image.alt = p.name || "StrDust featured product";
-      name.textContent = p.name || "Featured product";
-      price.textContent = money(p.price);
-      if (p.originalPrice && Number(p.originalPrice) > Number(p.price)) {
-        const old = document.createElement("del");
-        old.textContent = money(p.originalPrice);
+    function positionOrbit() {
+      const w = scene.clientWidth || 500;
+      const h = scene.clientHeight || 500;
+      const radiusX = Math.min(w*.37,220);
+      const radiusY = Math.min(h*.34,190);
+      const depth = Math.min(w*.24,125);
+      const cy=Math.cos(rotY*Math.PI/180), sy=Math.sin(rotY*Math.PI/180);
+      const cx=Math.cos(rotX*Math.PI/180), sx=Math.sin(rotX*Math.PI/180);
+      orbit.querySelectorAll(".ps-orbit-product").forEach((el,i) => {
+        const p=points[i];
+        const x=p.x*cy-p.z*sy;
+        const z=p.x*sy+p.z*cy;
+        const y=p.y*cx-z*sx;
+        const zz=p.y*sx+z*cx;
+        const scale=.68+((zz+1)/2)*.42;
+        const opacity=.48+((zz+1)/2)*.52;
+        const selected=i===current;
+        el.style.transform=`translate3d(${x*radiusX}px,${y*radiusY}px,${zz*depth}px) translate(-50%,-50%) scale(${selected?scale*1.13:scale})`;
+        el.style.zIndex=String(Math.round((zz+1)*100)+(selected?300:0));
+        el.style.opacity=String(selected?1:opacity);
+        el.classList.toggle("is-selected",selected);
+        el.setAttribute("aria-pressed",selected?"true":"false");
+      });
+    }
+
+    function show(index, rotateTo=true) {
+      current=(index+items.length)%items.length;
+      const p=items[current];
+      name.textContent=p.name || "Featured product";
+      price.textContent=money(p.price);
+      if(p.originalPrice && Number(p.originalPrice)>Number(p.price)){
+        const old=document.createElement("del");
+        old.textContent=money(p.originalPrice);
         price.appendChild(old);
       }
-      indexLabel.textContent = "0" + (current+1) + " / 0" + items.length;
-      cta.href = typeof productUrl === "function" ? productUrl(p) : "shop.html";
+      indexLabel.textContent=String(current+1).padStart(2,"0")+" / "+String(items.length).padStart(2,"0");
+      counter.textContent=String(current+1).padStart(2,"0")+" — "+String(items.length).padStart(2,"0");
+      cta.href=typeof productUrl==="function"?productUrl(p):"shop.html";
       sizes.replaceChildren();
-      if (Array.isArray(p.sizes) && p.sizes.length) {
-        const label = document.createElement("span");
-        label.className = "ps-size-label";
-        label.textContent = "AVAILABLE SIZES";
-        const options = document.createElement("div");
-        options.className = "ps-size-options";
-        p.sizes.forEach(size => {
-          const chip = document.createElement("span");
-          chip.className = "ps-size-chip";
-          chip.textContent = size;
-          options.appendChild(chip);
-        });
+      if(Array.isArray(p.sizes)&&p.sizes.length){
+        const label=document.createElement("span");
+        label.className="ps-size-label";label.textContent="AVAILABLE SIZES";
+        const options=document.createElement("div");options.className="ps-size-options";
+        p.sizes.forEach(size=>{const chip=document.createElement("span");chip.className="ps-size-chip";chip.textContent=size;options.appendChild(chip);});
         sizes.append(label,options);
       }
-      thumbs.querySelectorAll(".ps-thumb").forEach((button,i) => {
-        button.classList.toggle("active",i === current);
-        button.setAttribute("aria-pressed",i === current ? "true" : "false");
-      });
-      counter.textContent = String(current+1).padStart(2,"0") + " — " + String(items.length).padStart(2,"0");
+      if(rotateTo){
+        const point=points[current];
+        rotY=-Math.atan2(point.x,point.z)*180/Math.PI;
+        rotX=Math.atan2(point.y,Math.sqrt(point.x*point.x+point.z*point.z))*180/Math.PI;
+      }
+      positionOrbit();
     }
 
-    function stop(){ if(timer) clearInterval(timer); timer=null; }
+    function stop(){if(timer)clearInterval(timer);timer=null;}
     function start(){
       stop();
-      if(visible && items.length > 1 && !document.hidden &&
-        !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        timer=setInterval(() => show(current+1,1),5000);
+      if(visible && items.length>1 && !document.hidden && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+        timer=setInterval(()=>{show(current+1);},4800);
       }
     }
-    function move(step){ show(current+step,step); start(); }
+    function move(step){show(current+step);start();}
 
-    thumbs.addEventListener("click",event => {
-      const button=event.target.closest(".ps-thumb");
-      if(!button) return;
-      const next=Number(button.dataset.index);
-      move((next-current+items.length)%items.length <= items.length/2 ? (next-current+items.length)%items.length : -((current-next+items.length)%items.length));
+    orbit.addEventListener("click",event=>{
+      const button=event.target.closest(".ps-orbit-product");
+      if(!button)return;
+      if(moved){moved=false;return;}
+      show(Number(button.dataset.index));start();
     });
+    scene.addEventListener("pointerdown",event=>{
+      if(event.target.closest(".ps-orbit-product"))return;
+      dragging=true;moved=false;lastX=event.clientX;lastY=event.clientY;
+      scene.classList.add("is-dragging");scene.setPointerCapture?.(event.pointerId);stop();
+    });
+    scene.addEventListener("pointermove",event=>{
+      if(!dragging)return;
+      const dx=event.clientX-lastX,dy=event.clientY-lastY;
+      if(Math.abs(dx)+Math.abs(dy)>2)moved=true;
+      rotY+=dx*.48;rotX=Math.max(-65,Math.min(65,rotX-dy*.38));
+      lastX=event.clientX;lastY=event.clientY;positionOrbit();
+    });
+    const endDrag=()=>{if(!dragging)return;dragging=false;scene.classList.remove("is-dragging");start();};
+    scene.addEventListener("pointerup",endDrag);
+    scene.addEventListener("pointercancel",endDrag);
     root.querySelector(".ps-prev").addEventListener("click",()=>move(-1));
     root.querySelector(".ps-next").addEventListener("click",()=>move(1));
-    stage.addEventListener("touchstart",event=>{touchX=event.touches[0].clientX;touchY=event.touches[0].clientY;},{passive:true});
-    stage.addEventListener("touchend",event=>{
-      const dx=event.changedTouches[0].clientX-touchX,dy=event.changedTouches[0].clientY-touchY;
-      if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)) move(dx<0?1:-1);
-    },{passive:true});
     root.addEventListener("mouseenter",stop);
     root.addEventListener("mouseleave",start);
     root.addEventListener("focusin",stop);
     root.addEventListener("focusout",start);
     document.addEventListener("visibilitychange",start);
     if("IntersectionObserver" in window){
-      const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;start();},{threshold:.15});
+      const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;start();},{threshold:.12});
       observer.observe(root);
     }
-    show(0,1); start();
+    if("ResizeObserver" in window)new ResizeObserver(positionOrbit).observe(scene);
+    show(0);start();
   }
 
-  document.addEventListener("DOMContentLoaded", async () => {
-    try {
-      const products = window.__STRDUST_HOME_PRODUCTS__
-        ? await window.__STRDUST_HOME_PRODUCTS__
-        : await fetchProducts({max:120});
-      const featured = products.filter(p=>p.featured);
-      render(featured.length ? featured.concat(products.filter(p=>!p.featured)) : products);
-    } catch(error) {
-      console.warn("StrDust product showcase unavailable:",error);
-    }
+  document.addEventListener("DOMContentLoaded",async()=>{
+    try{
+      const products=window.__STRDUST_HOME_PRODUCTS__?await window.__STRDUST_HOME_PRODUCTS__:await fetchProducts({max:120});
+      const featured=products.filter(p=>p.featured);
+      render(featured.length?featured.concat(products.filter(p=>!p.featured)):products);
+    }catch(error){console.warn("StrDust 3D product orbit unavailable:",error);}
   });
 })();
