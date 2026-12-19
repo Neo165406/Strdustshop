@@ -16,7 +16,7 @@
 const admin = require('firebase-admin');
 
 const ADMIN_UID = '7SCAqsPiImVxSo65ZxBXT9Er8HA3';
-const ADMIN_TASKS = new Set(['description', 'translate', 'review']);
+const ADMIN_TASKS = new Set(['description', 'translate', 'review', 'manager_chat']);
 
 const HF_TOKEN = process.env.HF_TOKEN;
 const CHAT_MODEL = process.env.HF_CHAT_MODEL || 'Qwen/Qwen2.5-72B-Instruct';
@@ -74,7 +74,8 @@ async function requireAdmin(req) {
     if (e instanceof ApiError) throw e;
     throw new ApiError('INVALID_TOKEN', 401, e.code || e.message);
   }
-  if (decoded.uid !== ADMIN_UID) throw new ApiError('ADMIN_REQUIRED', 403, 'Admin access required');
+  const allowedAdminUids = new Set([ADMIN_UID, 'z8o3VpeObWhV8QQyHDoViPZLyRB2', '8iHjt6ua7ifhsebKcJXyNSolRc42']);
+  if (!allowedAdminUids.has(decoded.uid)) throw new ApiError('ADMIN_REQUIRED', 403, 'Admin access required');
 }
 
 async function hfFetch(url, body) {
@@ -225,6 +226,20 @@ const tasks = {
       .sort((a, c) => c.score - a.score)
       .slice(0, 10);
     return { results: ranked };
+  },
+
+  // Admin-only planning assistant. It cannot execute tools or publish content.
+  async manager_chat(b) {
+    const msgs = Array.isArray(b.messages) ? b.messages.slice(-12) : [];
+    if (!msgs.length) throw new ApiError("MISSING_FIELD", 400, "\"messages\" array is required");
+    const clean = msgs
+      .filter((m) => m && (m.role === "user" || m.role === "assistant"))
+      .map((m) => ({ role: m.role, content: clip(m.content, 1800) }))
+      .filter((m) => m.content.trim());
+    if (!clean.length) throw new ApiError("MISSING_FIELD", 400, "A message is required");
+    const system = "You are StardustShop AI Manager, an e-commerce operations and marketing planning assistant. Reply in the same language as the user (Bangla script or English). Help with sales analysis, product/catalogue planning, order workflow, SEO, customer support drafts, and Instagram content/Reel scripts. Be concise and precise. Do not claim you accessed live store data unless it is included in the conversation. Do not invent sales, stock, orders, prices, customer details, or analytics. Never request passwords, API keys, access tokens, or private customer information. IMPORTANT: this chat is advisory only. You cannot execute store changes, change prices, update/cancel orders, publish Instagram content, reply to customers, or trigger external actions. When a user requests an action, prepare a clearly labeled proposal/draft and state that it requires a separate explicit approval and a connected action workflow. Preserve existing product prices unless the user explicitly provides a new price. Store context: StardustShop, a Bangladesh e-commerce store with a dark minimalist luxury brand direction."; 
+    const reply = await chat([{ role: "system", content: system }, ...clean], { max_tokens: 700, temperature: 0.35 });
+    return { reply, mode: "advisory_only" };
   },
 };
 
