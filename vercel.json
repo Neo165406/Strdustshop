@@ -13,7 +13,7 @@
     },
     {
       "source": "/sitemap.xml",
-      "destination": "/api/sitemap"
+      "destination": "/api/category?mode=sitemap"
     },
     {
       "source": "/shop.html",

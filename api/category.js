@@ -3,6 +3,31 @@ const path = require("path");
 const admin = require("firebase-admin");
 
 const SITE_URL = "https://strdustshop.vercel.app";
+
+const FALLBACK_CATEGORY_IDS = ["tshirt", "gadget", "perfume", "pant", "watch", "jewelry", "footwear", "trimmer"];
+const STATIC_PAGES = [
+  { loc: "/", changefreq: "daily", priority: "1.0" },
+  { loc: "/shop.html", changefreq: "daily", priority: "0.9" },
+  { loc: "/contact.html", changefreq: "monthly", priority: "0.3" }
+];
+function escapeXml(str) {
+  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+}
+function toDate(value) {
+  try {
+    if (!value) return null;
+    const d = typeof value.toDate === "function" ? value.toDate() : new Date(value);
+    return d instanceof Date && !isNaN(d.getTime()) ? d : null;
+  } catch (_) { return null; }
+}
+function urlEntry(loc, changefreq, priority, lastmod) {
+  return "  <url>\n" +
+    "    <loc>" + escapeXml(loc) + "</loc>\n" +
+    (lastmod ? "    <lastmod>" + lastmod.toISOString() + "</lastmod>\n" : "") +
+    "    <changefreq>" + changefreq + "</changefreq>\n" +
+    "    <priority>" + priority + "</priority>\n" +
+    "  </url>";
+}
 const CATEGORIES = {
   tshirt: { bn: "টি-শার্ট", en: "T-Shirts", titleBn: "টি-শার্ট অনলাইনে বাংলাদেশে | StrDust", titleEn: "T-Shirts Online in Bangladesh | StrDust", descBn: "StrDust-এর টি-শার্ট ক্যাটাগরির পণ্যগুলো দেখুন। প্রতিটি পণ্যের বিবরণ ও বর্তমান দাম পণ্যের পৃষ্ঠায় পাওয়া যাবে।", descEn: "Browse the T-shirts listed at StrDust. Check each product page for its details and current price." },
   gadget: { bn: "গ্যাজেট", en: "Gadgets", titleBn: "গ্যাজেট অনলাইনে বাংলাদেশে | StrDust", titleEn: "Gadgets Online in Bangladesh | StrDust", descBn: "StrDust-এর গ্যাজেট ক্যাটাগরির পণ্যগুলো দেখুন। প্রতিটি পণ্যের বিবরণ ও বর্তমান দাম পণ্যের পৃষ্ঠায় পাওয়া যাবে।", descEn: "Browse the gadgets listed at StrDust. Check each product page for its details and current price." },
@@ -75,7 +100,75 @@ function optimizedImageUrl(src, width = 480) {
 function optimizedImageSrcSet(src) {
   try { const parsed = new URL(String(src || "")); if (parsed.protocol !== "https:" || parsed.hostname !== "i.ibb.co") return ""; return [320,480,640,800,960].map(width => optimizedImageUrl(parsed.href,width) + " " + width + "w").join(", "); } catch (_) { return ""; }
 }
+async function serveSitemap(req, res) {
+  let productEntries = [];
+  let categoryEntries = [];
+  let dynamicDataAvailable = false;
+
+  try {
+    const db = getFirestore();
+    const snapshot = await db.collection("products").get();
+    dynamicDataAvailable = true;
+
+    // Newest modification date per category, from verified product timestamps.
+    const categoryLastmod = {};
+
+    // Match the product records rendered by the storefront. Preserve all
+    // product data and prices; only read IDs, names, category values and
+    // updatedAt/createdAt timestamps.
+    productEntries = snapshot.docs.map((doc) => {
+      const data = doc.data() || {};
+      const slug = slugify(data.name);
+      const loc = SITE_URL + "/product/" + doc.id +
+        (slug ? "/" + encodeURIComponent(slug) : "");
+      const lastmod = toDate(data.updatedAt) || toDate(data.createdAt);
+      const category = String(data.category || "").trim().toLowerCase();
+      if (lastmod && category && (!categoryLastmod[category] || lastmod > categoryLastmod[category])) {
+        categoryLastmod[category] = lastmod;
+      }
+      return urlEntry(loc, "weekly", "0.8", lastmod);
+    });
+
+    const availableCategories = new Set(snapshot.docs
+      .map((doc) => String((doc.data() || {}).category || "").trim().toLowerCase())
+      .filter(Boolean));
+    categoryEntries = FALLBACK_CATEGORY_IDS
+      .filter((category) => availableCategories.has(category))
+      .map((category) => urlEntry(SITE_URL + "/category/" + category, "weekly", "0.7", categoryLastmod[category] || null));
+  } catch (err) {
+    // Do not let a temporary Firebase configuration/read failure take the
+    // entire sitemap offline. Known static and category landing URLs are emitted as fallback;
+    // product/category URLs are restored automatically when Firestore works.
+    // These category routes have stable, category-specific landing pages and
+    // remain crawlable through the client-side product fallback. Keep them in
+    // the sitemap even while Firestore is unavailable. Product URLs are
+    // intentionally omitted until their IDs can be read from Firestore.
+    categoryEntries = FALLBACK_CATEGORY_IDS.map((category) =>
+      urlEntry(SITE_URL + "/category/" + category, "weekly", "0.7")
+    );
+    console.error("Sitemap dynamic data unavailable; serving static fallback:", err.message);
+  }
+
+  const staticEntries = STATIC_PAGES.map((page) =>
+    urlEntry(SITE_URL + page.loc, page.changefreq, page.priority)
+  );
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    staticEntries.concat(categoryEntries, productEntries).join("\n") +
+    "\n</urlset>";
+
+  res.setHeader("Content-Type", "application/xml; charset=utf-8");
+  res.setHeader("Cache-Control", dynamicDataAvailable
+    ? "public, s-maxage=3600, stale-while-revalidate=86400"
+    : "public, s-maxage=300, stale-while-revalidate=600");
+  res.setHeader("X-Sitemap-Mode", dynamicDataAvailable ? "dynamic" : "static-fallback");
+  return res.status(200).send(xml);
+};
+
+
 module.exports = async (req, res) => {
+  const requestUrl = new URL(req.url || "/category", "https://strdustshop.vercel.app");
+  if (requestUrl.searchParams.get("mode") === "sitemap") return serveSitemap(req, res);
   // Vercel rewrites can expose the route parameter either as a query value
   // or retain the original clean path. Support both forms so /category/watch
   // does not fail with "Category not found" when the query is omitted.
