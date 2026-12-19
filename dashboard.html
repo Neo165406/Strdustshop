@@ -29,6 +29,7 @@
     <a href="#" data-tab="slides" class="tab-link">🎠 স্লাইড</a>
     <a href="#" data-tab="theme" class="tab-link">🎨 থিম</a>
     <a href="#" data-tab="webp" class="tab-link">🖼️ WebP কনভার্টার</a>
+    <a href="#" data-tab="ai-manager" class="tab-link">🤖 AI Manager</a>
     <a href="index.html" target="_blank">🔗 স্টোর দেখুন</a>
     <a href="#" id="logoutBtn">🚪 লগআউট</a>
   </aside>
@@ -90,6 +91,22 @@
           <thead><tr><th>স্লাইড</th><th>টাইটেল</th><th>অর্ডার</th><th></th></tr></thead>
           <tbody id="slidesTableBody"></tbody>
         </table>
+      </div>
+    </section>
+
+    <!-- AI MANAGER -->
+    <section id="tab-ai-manager" class="hidden">
+      <div class="admin-topbar"><h1>🤖 StardustShop AI Manager</h1></div>
+      <p style="color:var(--gray);font-size:13.5px;margin-bottom:16px;">স্টোর অপারেশন, বিক্রয় বিশ্লেষণ, SEO ও Instagram কনটেন্ট পরিকল্পনা নিয়ে AI-এর সঙ্গে কাজ করুন। এই প্রাথমিক সংস্করণে AI পরামর্শ ও খসড়া তৈরি করবে—কোনো প্রোডাক্ট, অর্ডার বা Instagram পোস্ট নিজে থেকে পরিবর্তন/প্রকাশ করবে না।</p>
+      <div class="table-card" style="padding:18px;max-width:900px;">
+        <div id="aiManagerMessages" aria-live="polite" style="display:flex;flex-direction:column;gap:12px;min-height:260px;max-height:55vh;overflow:auto;padding:8px 2px;">
+          <div style="align-self:flex-start;max-width:90%;padding:12px 14px;border:1px solid var(--border,#333);border-radius:12px;background:rgba(255,255,255,.035);white-space:pre-wrap;">আমি StardustShop AI Manager। বিক্রয়, প্রোডাক্ট, অর্ডার, SEO বা Instagram Reel-এর পরিকল্পনা/ক্যাপশন তৈরিতে সাহায্য করতে পারি। কোনো পরিবর্তন বা পোস্ট প্রকাশের আগে আলাদা অনুমোদন লাগবে।</div>
+        </div>
+        <form id="aiManagerForm" style="display:flex;gap:8px;align-items:flex-end;margin-top:14px;">
+          <textarea id="aiManagerInput" rows="2" maxlength="1800" required placeholder="যেমন: একটি premium jewellery Reel-এর script ও caption তৈরি করো…" style="flex:1;min-width:0;resize:vertical;"></textarea>
+          <button class="btn btn-aqua" id="aiManagerSend" type="submit">পাঠান</button>
+        </form>
+        <p id="aiManagerStatus" role="status" style="font-size:12px;color:var(--gray);margin:10px 0 0;">AI response-এর জন্য Hugging Face HF_TOKEN প্রয়োজন।</p>
       </div>
     </section>
 
@@ -296,7 +313,7 @@ document.querySelectorAll(".tab-link").forEach(link => {
     e.preventDefault();
     document.querySelectorAll(".tab-link").forEach(l => l.classList.remove("active"));
     link.classList.add("active");
-    ["overview", "products", "orders", "slides", "theme", "webp"].forEach(t => document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== link.dataset.tab));
+    ["overview", "products", "orders", "slides", "theme", "webp", "ai-manager"].forEach(t => document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== link.dataset.tab));
   });
 });
 
@@ -846,6 +863,56 @@ async function saveTheme() {
 document.getElementById("saveThemeBtn").addEventListener("click", saveTheme);
 document.getElementById("tOrbitSpeed").addEventListener("input", e => {
   document.getElementById("tOrbitSpeedLabel").textContent = Number(e.target.value).toFixed(3);
+});
+
+/* ---------- AI Manager (advisory only; no store mutations or publishing) ---------- */
+const aiManagerHistory = [];
+const aiManagerForm = document.getElementById("aiManagerForm");
+const aiManagerInput = document.getElementById("aiManagerInput");
+const aiManagerMessages = document.getElementById("aiManagerMessages");
+const aiManagerSend = document.getElementById("aiManagerSend");
+const aiManagerStatus = document.getElementById("aiManagerStatus");
+
+function addAiManagerMessage(role, text) {
+  const item = document.createElement("div");
+  item.style.cssText = "align-self:" + (role === "user" ? "flex-end" : "flex-start") + ";max-width:90%;padding:12px 14px;border:1px solid var(--border,#333);border-radius:12px;background:" + (role === "user" ? "rgba(0,200,83,.10)" : "rgba(255,255,255,.035)") + ";white-space:pre-wrap;overflow-wrap:anywhere;";
+  item.textContent = text;
+  aiManagerMessages.appendChild(item);
+  aiManagerMessages.scrollTop = aiManagerMessages.scrollHeight;
+}
+
+aiManagerForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const prompt = aiManagerInput.value.trim();
+  if (!prompt || aiManagerSend.disabled) return;
+  const user = auth.currentUser;
+  if (!user) { aiManagerStatus.textContent = "সেশন শেষ হয়েছে। আবার লগইন করুন।"; return; }
+  aiManagerHistory.push({ role: "user", content: prompt });
+  addAiManagerMessage("user", prompt);
+  aiManagerInput.value = "";
+  aiManagerSend.disabled = true;
+  aiManagerStatus.textContent = "AI উত্তর তৈরি করছে…";
+  try {
+    const idToken = await user.getIdToken();
+    const response = await fetch("/api/ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + idToken },
+      body: JSON.stringify({ task: "manager_chat", messages: aiManagerHistory.slice(-12) })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || data.error || "AI request failed");
+    const reply = String(data.reply || "").slice(0, 7000);
+    if (!reply) throw new Error("AI returned an empty response");
+    aiManagerHistory.push({ role: "assistant", content: reply });
+    addAiManagerMessage("assistant", reply);
+    aiManagerStatus.textContent = "পরামর্শ/খসড়া তৈরি হয়েছে। কোনো live action নেওয়া হয়নি।";
+  } catch (error) {
+    aiManagerHistory.pop();
+    aiManagerStatus.textContent = "AI request ব্যর্থ: " + (error.message || "Unknown error");
+  } finally {
+    aiManagerSend.disabled = false;
+    aiManagerInput.focus();
+  }
 });
 
 /* ---------- Orders ---------- */
