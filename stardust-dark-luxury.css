@@ -341,3 +341,23 @@ hr,.divider{border-color:#252B30!important}
     max-width:none!important;
   }
 }
+
+
+/* Reduce the orbiting product thumbnails while keeping the orbit motion intact. */
+.product-orbit-showcase .ps-orbit-product {
+  width:clamp(62px,9vw,104px)!important;
+  height:clamp(68px,9.8vw,112px)!important;
+  padding:5px!important;
+}
+.product-orbit-showcase .ps-orbit-product img {
+  width:100%!important;
+  height:100%!important;
+  object-fit:contain!important;
+}
+@media(max-width:760px) {
+  .product-orbit-showcase .ps-orbit-product {
+    width:clamp(54px,16vw,82px)!important;
+    height:clamp(60px,17.5vw,90px)!important;
+    padding:4px!important;
+  }
+}
