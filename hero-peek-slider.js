@@ -58,11 +58,12 @@
     let current = 0, rotY = -18, rotX = -10, timer = null, animationFrame = null, lastFrame = 0;
     let dragging = false, moved = false, lastX = 0, lastY = 0, visible = true, suppressClickUntil = 0;
 
+    // Place every item around the same orbital ring. The previous
+    // Fibonacci-sphere layout put the first and last items on the Y poles
+    // (x=z=0), so rotating around Y could never move those two items.
     const points = items.map((p,i) => {
-      const y = 1 - (i / Math.max(1,items.length-1)) * 2;
-      const radius = Math.sqrt(Math.max(0,1-y*y));
-      const theta = Math.PI * (3 - Math.sqrt(5)) * i;
-      return {x:Math.cos(theta)*radius,y,z:Math.sin(theta)*radius};
+      const theta = (Math.PI * 2 * i) / Math.max(1, items.length);
+      return {x:Math.cos(theta),y:0,z:Math.sin(theta)};
     });
 
     orbit.innerHTML = items.map((p,i) => `
