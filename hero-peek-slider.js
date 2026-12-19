@@ -47,6 +47,18 @@
         </div>
       </div>`;
 
+
+    // Keep the primary Shop Now action and add a dedicated Shop All action
+    // in the visible hero copy while the compact orbit remains image-focused.
+    const heroActions = copy.querySelector(".hero-actions");
+    if (heroActions && !heroActions.querySelector(".ps-hero-shop-all")) {
+      const shopAll = document.createElement("a");
+      shopAll.className = "btn btn-outline ps-hero-shop-all";
+      shopAll.href = "shop.html";
+      shopAll.innerHTML = 'Shop All <span aria-hidden="true">→</span>';
+      heroActions.appendChild(shopAll);
+    }
+
     const scene = root.querySelector(".ps-orbit-scene");
     const orbit = root.querySelector(".ps-orbit-items");
     const name = root.querySelector(".ps-name");
