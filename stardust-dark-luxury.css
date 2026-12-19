@@ -278,3 +278,66 @@ hr,.divider{border-color:#252B30!important}
 @media(prefers-reduced-motion:reduce){
   .ps-orbit-product{transition:none!important}
 }
+
+
+/* Desktop hero composition: keep the editorial copy left and move the
+   continuously orbiting product slider into the upper-right corner. */
+@media (min-width:761px) {
+  .hero-editorial .hero-inner {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    align-items:start!important;
+    column-gap:clamp(20px,3vw,48px)!important;
+    row-gap:0!important;
+  }
+  .hero-editorial .hero-copy {
+    grid-column:1!important;
+    grid-row:1!important;
+    align-self:center!important;
+    min-width:0!important;
+    padding-top:clamp(24px,4vw,58px)!important;
+  }
+  .hero-editorial .hero-visual.product-orbit-showcase {
+    grid-column:2!important;
+    grid-row:1!important;
+    justify-self:end!important;
+    align-self:start!important;
+    width:100%!important;
+    max-width:650px!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:0!important;
+  }
+  .product-orbit-showcase .ps-orbit-layout {
+    grid-template-columns:minmax(0,1fr) minmax(0,.9fr)!important;
+    align-items:center!important;
+    gap:clamp(10px,1.5vw,24px)!important;
+    min-height:clamp(280px,29vw,390px)!important;
+  }
+  .product-orbit-showcase .ps-orbit-scene {
+    height:clamp(250px,27vw,350px)!important;
+    max-width:100%!important;
+    margin:0 auto!important;
+  }
+  .product-orbit-showcase .ps-details {
+    min-width:0!important;
+    max-width:100%!important;
+    padding:8px 0!important;
+  }
+  .product-orbit-showcase .ps-index { margin:12px 0 8px!important; }
+  .product-orbit-showcase .ps-name { font-size:clamp(25px,3vw,42px)!important; }
+  .product-orbit-showcase .ps-size-area { margin:12px 0!important; }
+  .ps-orbit-pager { margin-top:14px!important; }
+}
+@media (max-width:760px) {
+  .hero-editorial .hero-inner {
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+  }
+  .hero-editorial .hero-copy,
+  .hero-editorial .hero-visual.product-orbit-showcase {
+    width:100%!important;
+    max-width:none!important;
+  }
+}
