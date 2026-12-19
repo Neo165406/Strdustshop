@@ -3,6 +3,31 @@ const path = require("path");
 const admin = require("firebase-admin");
 
 const SITE_URL = "https://strdustshop.vercel.app";
+
+const FALLBACK_CATEGORY_IDS = ["tshirt", "gadget", "perfume", "pant", "watch", "jewelry", "footwear", "trimmer"];
+const STATIC_PAGES = [
+  { loc: "/", changefreq: "daily", priority: "1.0" },
+  { loc: "/shop.html", changefreq: "daily", priority: "0.9" },
+  { loc: "/contact.html", changefreq: "monthly", priority: "0.3" }
+];
+function escapeXml(str) {
+  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+}
+function toDate(value) {
+  try {
+    if (!value) return null;
+    const d = typeof value.toDate === "function" ? value.toDate() : new Date(value);
+    return d instanceof Date && !isNaN(d.getTime()) ? d : null;
+  } catch (_) { return null; }
+}
+function urlEntry(loc, changefreq, priority, lastmod) {
+  return "  <url>\\n" +
+    "    <loc>" + escapeXml(loc) + "</loc>\\n" +
+    (lastmod ? "    <lastmod>" + lastmod.toISOString() + "</lastmod>\\n" : "") +
+    "    <changefreq>" + changefreq + "</changefreq>\\n" +
+    "    <priority>" + priority + "</priority>\\n" +
+    "  </url>";
+}
 const CATEGORIES = {
   tshirt: { bn: "টি-শার্ট", en: "T-Shirts", titleBn: "টি-শার্ট অনলাইনে বাংলাদেশে | StrDust", titleEn: "T-Shirts Online in Bangladesh | StrDust", descBn: "StrDust-এর টি-শার্ট ক্যাটাগরির পণ্যগুলো দেখুন। প্রতিটি পণ্যের বিবরণ ও বর্তমান দাম পণ্যের পৃষ্ঠায় পাওয়া যাবে।", descEn: "Browse the T-shirts listed at StrDust. Check each product page for its details and current price." },
   gadget: { bn: "গ্যাজেট", en: "Gadgets", titleBn: "গ্যাজেট অনলাইনে বাংলাদেশে | StrDust", titleEn: "Gadgets Online in Bangladesh | StrDust", descBn: "StrDust-এর গ্যাজেট ক্যাটাগরির পণ্যগুলো দেখুন। প্রতিটি পণ্যের বিবরণ ও বর্তমান দাম পণ্যের পৃষ্ঠায় পাওয়া যাবে।", descEn: "Browse the gadgets listed at StrDust. Check each product page for its details and current price." },
