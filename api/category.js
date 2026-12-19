@@ -21,11 +21,11 @@ function toDate(value) {
   } catch (_) { return null; }
 }
 function urlEntry(loc, changefreq, priority, lastmod) {
-  return "  <url>\\n" +
-    "    <loc>" + escapeXml(loc) + "</loc>\\n" +
-    (lastmod ? "    <lastmod>" + lastmod.toISOString() + "</lastmod>\\n" : "") +
-    "    <changefreq>" + changefreq + "</changefreq>\\n" +
-    "    <priority>" + priority + "</priority>\\n" +
+  return "  <url>\n" +
+    "    <loc>" + escapeXml(loc) + "</loc>\n" +
+    (lastmod ? "    <lastmod>" + lastmod.toISOString() + "</lastmod>\n" : "") +
+    "    <changefreq>" + changefreq + "</changefreq>\n" +
+    "    <priority>" + priority + "</priority>\n" +
     "  </url>";
 }
 const CATEGORIES = {
