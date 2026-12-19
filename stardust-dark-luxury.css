@@ -361,3 +361,18 @@ hr,.divider{border-color:#252B30!important}
     padding:4px!important;
   }
 }
+
+
+/* Hero action pair: keep Shop All visible for uploaded animation images too. */
+.product-orbit-showcase .ps-hero-actions{
+  display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px;
+}
+.product-orbit-showcase .ps-cta{margin:0;}
+.product-orbit-showcase .ps-shop-all{
+  display:inline-flex;align-items:center;justify-content:space-between;gap:22px;
+  min-width:150px;padding:15px 17px;border:1px solid #00C853;
+  background:transparent;color:#F4F3EF;text-decoration:none;
+  font-size:10px;font-weight:700;letter-spacing:.14em;transition:background .2s,border-color .2s,transform .2s;
+}
+.product-orbit-showcase .ps-shop-all:hover{background:rgba(0,200,83,.12);border-color:#00C853;transform:translateY(-2px);}
+@media(max-width:760px){.product-orbit-showcase .ps-hero-actions{gap:8px;margin-top:12px}.product-orbit-showcase .ps-shop-all{min-width:140px;padding:13px 15px}}
