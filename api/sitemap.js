@@ -79,9 +79,22 @@ function slugify(str) {
     .slice(0, 60);
 }
 
-function urlEntry(loc, changefreq, priority) {
+// Convert a Firestore Timestamp (or Date/ISO string) to a Date, or null when
+// the value is missing or invalid. Never guess a date.
+function toDate(value) {
+  try {
+    if (!value) return null;
+    const d = typeof value.toDate === "function" ? value.toDate() : new Date(value);
+    return d instanceof Date && !isNaN(d.getTime()) ? d : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function urlEntry(loc, changefreq, priority, lastmod) {
   return "  <url>\n" +
     "    <loc>" + escapeXml(loc) + "</loc>\n" +
+    (lastmod ? "    <lastmod>" + lastmod.toISOString() + "</lastmod>\n" : "") +
     "    <changefreq>" + changefreq + "</changefreq>\n" +
     "    <priority>" + priority + "</priority>\n" +
     "  </url>";
@@ -97,14 +110,23 @@ module.exports = async (req, res) => {
     const snapshot = await db.collection("products").get();
     dynamicDataAvailable = true;
 
+    // Newest modification date per category, from verified product timestamps.
+    const categoryLastmod = {};
+
     // Match the product records rendered by the storefront. Preserve all
-    // product data and prices; only read IDs, names and category values.
+    // product data and prices; only read IDs, names, category values and
+    // updatedAt/createdAt timestamps.
     productEntries = snapshot.docs.map((doc) => {
       const data = doc.data() || {};
       const slug = slugify(data.name);
       const loc = SITE_URL + "/product/" + doc.id +
         (slug ? "/" + encodeURIComponent(slug) : "");
-      return urlEntry(loc, "weekly", "0.8");
+      const lastmod = toDate(data.updatedAt) || toDate(data.createdAt);
+      const category = String(data.category || "").trim().toLowerCase();
+      if (lastmod && category && (!categoryLastmod[category] || lastmod > categoryLastmod[category])) {
+        categoryLastmod[category] = lastmod;
+      }
+      return urlEntry(loc, "weekly", "0.8", lastmod);
     });
 
     const availableCategories = new Set(snapshot.docs
@@ -112,7 +134,7 @@ module.exports = async (req, res) => {
       .filter(Boolean));
     categoryEntries = FALLBACK_CATEGORY_IDS
       .filter((category) => availableCategories.has(category))
-      .map((category) => urlEntry(SITE_URL + "/category/" + category, "weekly", "0.7"));
+      .map((category) => urlEntry(SITE_URL + "/category/" + category, "weekly", "0.7", categoryLastmod[category] || null));
   } catch (err) {
     // Do not let a temporary Firebase configuration/read failure take the
     // entire sitemap offline. Known static and category landing URLs are emitted as fallback;
