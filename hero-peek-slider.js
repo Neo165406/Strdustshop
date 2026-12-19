@@ -19,7 +19,6 @@
     const items = selected.slice(0, 12);
     if (!items.length) return;
 
-    copy.hidden = true;
     root.classList.add("product-showcase", "product-orbit-showcase");
     root.innerHTML = `
       <div class="product-showcase-main ps-orbit-layout">
@@ -36,7 +35,10 @@
           <h2 class="ps-name"></h2>
           <div class="ps-price"></div>
           <div class="ps-size-area"></div>
-          <a class="ps-cta" href="shop.html">VIEW PRODUCT <span aria-hidden="true">↗</span></a>
+          <div class="ps-hero-actions">
+            <a class="ps-cta" href="shop.html">VIEW PRODUCT <span aria-hidden="true">↗</span></a>
+            <a class="ps-shop-all" href="shop.html">SHOP ALL <span aria-hidden="true">→</span></a>
+          </div>
           <div class="ps-orbit-pager" aria-label="Product navigation">
             <button class="ps-prev" type="button" aria-label="Previous product">←</button>
             <span class="ps-counter" aria-live="polite"></span>
