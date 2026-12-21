@@ -83,9 +83,6 @@
       <a href="/" data-bn="হোম" data-en="Home">হোম</a>
       <a href="/shop.html" data-bn="সব প্রোডাক্ট" data-en="All Products">সব প্রোডাক্ট</a>
       <a href="/category/tshirt" data-bn="টি-শার্ট" data-en="T-Shirts">টি-শার্ট</a>
-      <a href="/category/gadget" data-bn="গ্যাজেট" data-en="Gadgets">গ্যাজেট</a>
-      <a href="/category/jewelry" data-bn="জুয়েলারি" data-en="Jewelry">জুয়েলারি</a>
-      <a href="/category/trimmer" data-bn="ট্রিমার" data-en="Trimmer">ট্রিমার</a>
       <a href="/track-order.html" data-bn="অর্ডার ট্র্যাক" data-en="Track Order">অর্ডার ট্র্যাক</a>
     </nav>
     <div class="header-actions">
@@ -183,9 +180,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const pageUrl = `https://strdustshop.vercel.app/product/${p.id}${slug ? "/" + encodeURIComponent(slug) : ""}`;
     const image = (p.images && p.images[0]) ? p.images[0] : "https://strdustshop.vercel.app/og-image.jpg";
 
+    const titleName = String(p.name || "Product").split(/\s*(?:\(|–|\\|).*$/)[0].trim().slice(0, 30);
     const title = String(p.name || "").trim().toLowerCase() === "black derby"
-      ? "Black Derby Shoes for Men in Bangladesh | StrDust"
-      : `${p.name} Price in Bangladesh | StrDust`;
+      ? "Black Derby Shoes for Men | StrDust"
+      : `${titleName} Price in Bangladesh | StrDust`;
     const sourceDesc = p.description
       ? p.description.replace(/\s+/g, " ").trim()
       : `${p.name} কিনুন StrDust থেকে।`;
