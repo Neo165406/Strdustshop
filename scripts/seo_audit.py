@@ -33,6 +33,7 @@ class PageParser(HTMLParser):
         self.description = ""
         self.robots = ""
         self.canonical = ""
+        self.base_href = ""
         self.images = 0
         self.images_without_alt = 0
         self.internal_links = set()
@@ -56,11 +57,14 @@ class PageParser(HTMLParser):
                 self.description = value
             elif name in ("robots", "googlebot"):
                 self.robots = value
+        elif tag == "base" and attrs.get("href"):
+            self.base_href = attrs.get("href", "").strip()
         elif tag == "link" and "canonical" in (attrs.get("rel") or "").lower().split():
             self.canonical = (attrs.get("href") or "").strip()
         elif tag == "img":
             self.images += 1
-            if "alt" not in attrs or not (attrs.get("alt") or "").strip():
+            decorative = (attrs.get("aria-hidden") or "").lower() == "true" or (attrs.get("role") or "").lower() == "presentation"
+            if not decorative and ("alt" not in attrs or not (attrs.get("alt") or "").strip()):
                 self.images_without_alt += 1
         elif tag == "a":
             href = (attrs.get("href") or "").strip()
@@ -209,7 +213,8 @@ def audit(base_url, output_dir, max_pages, max_links):
             "images": parser.images,
             "images_without_alt": parser.images_without_alt,
         })
-        discovered_links.update(urljoin(url, link) for link in parser.internal_links)
+        link_base = urljoin(url, parser.base_href) if parser.base_href else url
+        discovered_links.update(urljoin(link_base, link) for link in parser.internal_links)
         if not parser.title:
             add_issue(issues, "HIGH", "Missing title tag", url)
         elif len(parser.title) > 65:

@@ -167,7 +167,7 @@ module.exports = async (req, res) => {
   let html;
 
   try {
-    html = fs.readFileSync(templatePath, "utf8");
+    html = fs.readFileSync(templatePath, "utf8").replace("<head>", '<head>\n<base href="/">');
   } catch (err) {
     console.error("Could not read product.html template:", err);
     res.status(500).send("Template not found");
@@ -211,9 +211,10 @@ module.exports = async (req, res) => {
       : [];
     const image = productImages[0] || `${SITE_URL}/og-image.jpg`;
 
+    const titleName = String(p.name || "Product").split(/\s*(?:\(|–).*$/)[0].trim().slice(0, 30);
     const title = String(p.name || "").trim().toLowerCase() === "black derby"
-      ? "Black Derby Shoes for Men in Bangladesh | StrDust"
-      : `${p.name} Price in Bangladesh | StrDust`;
+      ? "Black Derby Shoes for Men | StrDust"
+      : `${titleName} Price in Bangladesh | StrDust`;
     const sourceDesc = p.description
       ? String(p.description).replace(/\s+/g, " ").trim()
       : `${p.name} কিনুন StrDust থেকে।`;
@@ -254,6 +255,8 @@ module.exports = async (req, res) => {
     const eImage = escapeHtml(image);
     const eUrl = escapeHtml(pageUrl);
     const eKeywords = escapeHtml(productKeywords(p).join(", "));
+    const serverProductIntro = `<span class="pd-cat">${escapeHtml(catLabel)}</span><h1 class="pd-title">${escapeHtml(p.name || "Product")}</h1><p class="pd-desc">${eDesc}</p>`;
+    html = html.replace('<div id="pdInfo">', '<div id="pdInfo">' + serverProductIntro);
 
     html = setTagContent(html, /<title id="pageTitleTag">.*?<\/title>/, `<title id="pageTitleTag">${eTitle}</title>`);
     html = setTagContent(html, /<meta name="description" id="metaDescTag" content=".*?">/, `<meta name="description" id="metaDescTag" content="${eDesc}">`);

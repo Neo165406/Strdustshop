@@ -214,8 +214,8 @@ module.exports = async (req, res) => {
         '</span><div class="card-price-row"><span class="card-price">' + money(p.price) +
         '</span></div></div></a>';
     }).join("");
-    // Put the English category keyword first while retaining the Bengali category name.
-    const title = config.titleEn + " | " + config.titleBn;
+    // Use one concise English title; the Bengali category label remains in the H1 and page copy.
+    const title = config.titleEn;
     const canonical = SITE_URL + "/category/" + category;
     const intro = config.descBn;
     let html = template.replace("<head>", '<head>\n<base href="/">').replace("<body>", '<body class="category-page">');
@@ -271,7 +271,7 @@ module.exports = async (req, res) => {
       let fallbackHtml = template
         .replace("<head>", '<head>\n<base href="/">')
         .replace("<body>", '<body class="category-page">');
-      const title = config.titleEn + " | " + config.titleBn;
+      const title = config.titleEn;
       fallbackHtml = fallbackHtml.replace(/<title>.*?<\/title>/, "<title>" + escapeHtml(title) + "</title>");
       fallbackHtml = fallbackHtml.replace(/<meta name="description" content=".*?">/, '<meta name="description" content="' + escapeHtml(config.descBn) + '">');
       fallbackHtml = fallbackHtml.replace(/<link rel="canonical" href=".*?">/, '<link rel="canonical" href="' + canonical + '">');

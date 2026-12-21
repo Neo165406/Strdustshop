@@ -55,3 +55,24 @@
 - Static assertions passed for all route keys, the Vercel category rewrite, absence of unsupported tag parameters and compatibility with the shared mobile-menu click/close behavior.
 - PR #19 merged by squash as `7bf058034e32765d01b4deaadd369aff227617e4`.
 - Vercel preview for PR #19 was successful before merge. The deployment status for the merge commit is pending at the latest check; verify before describing this navigation fix as live.
+
+
+## 21 December 2026 — Deep technical SEO audit and remediation
+
+### Verified live audit (GitHub Actions run #8)
+- Production audit completed successfully against 15 sitemap URLs and 41 internal links.
+- No critical issues. Findings: 8 high, 7 medium, 22 low.
+- Five reported broken links were false positives caused by the audit crawler ignoring the existing `<base href="/">` on server-rendered category pages. The remaining three were links to empty `gadget`, `jewelry`, and `trimmer` categories that correctly return 404 while they have no products.
+- All seven product pages returned HTTP 200 with unique canonical URLs and product metadata, but product headings were client-rendered only; static HTML had no H1.
+- Category titles duplicated English and Bengali variants, producing 73–78 character titles. Three long perfume product titles exceeded the review threshold.
+- Image-alt warnings were decorative brand-emblem images marked `aria-hidden="true"`, not meaningful product images.
+
+### Remediation prepared
+- Make the read-only SEO auditor honor document base URLs and ignore explicitly decorative images.
+- Server-render a crawlable product H1 and short product description while retaining the existing client-rendered product interface.
+- Shorten product and category title tags without changing product names, descriptions, inventory, or any stored prices.
+- Hide empty categories from homepage tiles and storefront navigation until products exist; keep active category URLs intact.
+- Restrict shop filters to the five categories confirmed to contain products in the latest production sitemap.
+
+### Protected data
+- No Firestore product documents, inventory, product names, or prices are modified by these changes.
