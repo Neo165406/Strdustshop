@@ -211,7 +211,7 @@ module.exports = async (req, res) => {
       : [];
     const image = productImages[0] || `${SITE_URL}/og-image.jpg`;
 
-    const titleName = String(p.name || "Product").split(/\s*(?:\(|–|\\|).*$/)[0].trim().slice(0, 30);
+    const titleName = String(p.name || "Product").split(/\s*(?:\(|–).*$/)[0].trim().slice(0, 30);
     const title = String(p.name || "").trim().toLowerCase() === "black derby"
       ? "Black Derby Shoes for Men | StrDust"
       : `${titleName} Price in Bangladesh | StrDust`;
