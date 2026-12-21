@@ -161,6 +161,14 @@ function setTagContent(html, pattern, replacement) {
   return html.replace(pattern, replacement);
 }
 
+// product.html rewrites the meta tags in the browser. This puts the SEO
+// agent's title/description back whenever that happens.
+function seoOverrideScript(p) {
+  if (!p.seoTitle && !p.seoDescription) return "";
+  const data = JSON.stringify({ t: p.seoTitle || "", d: p.seoDescription || "" }).replace(/</g, "\\u003c");
+  return `<script>(function(s){function set(id,v){var e=document.getElementById(id);if(e&&v&&e.getAttribute("content")!==v)e.setAttribute("content",v)}function run(){if(s.t&&document.title!==s.t)document.title=s.t;set("ogTitleTag",s.t);set("twTitleTag",s.t);set("metaDescTag",s.d);set("ogDescTag",s.d);set("twDescTag",s.d)}new MutationObserver(run).observe(document.head,{subtree:true,childList:true,characterData:true,attributes:true});run()})(${data})</script>`;
+}
+
 module.exports = async (req, res) => {
   const id = req.query.id;
   const templatePath = path.join(process.cwd(), "product.html");
@@ -211,9 +219,9 @@ module.exports = async (req, res) => {
       : [];
     const image = productImages[0] || `${SITE_URL}/og-image.jpg`;
 
-    const title = String(p.name || "").trim().toLowerCase() === "black derby"
+    const title = p.seoTitle || (String(p.name || "").trim().toLowerCase() === "black derby"
       ? "Black Derby Shoes for Men in Bangladesh | StrDust"
-      : `${p.name} Price in Bangladesh | StrDust`;
+      : `${p.name} Price in Bangladesh | StrDust`);
     const sourceDesc = p.description
       ? String(p.description).replace(/\s+/g, " ").trim()
       : `${p.name} কিনুন StrDust থেকে।`;
@@ -226,7 +234,7 @@ module.exports = async (req, res) => {
     const cleanSource = (hasPrice ? sourceDesc.replace(priceText, "") : sourceDesc).replace(/\s+/g, " ").trim();
     const sourceLimit = Math.max(0, 155 - purchaseDetails.length - 1);
     const shortSource = cleanSource.slice(0, sourceLimit).trimEnd();
-    const desc = `${shortSource} ${purchaseDetails}`.trim().slice(0, 155);
+    const desc = p.seoDescription || `${shortSource} ${purchaseDetails}`.trim().slice(0, 155);
 
     const inStock = p.stock === undefined || p.stock > 0;
     const schema = {
@@ -272,7 +280,7 @@ module.exports = async (req, res) => {
       `<script type="application/ld+json" id="productSchema">${JSON.stringify(schema)}</script>`
     );
     const productPayload = JSON.stringify(p).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
-    html = html.replace("</head>", '<script type="application/json" id="productData">' + productPayload + '</script></head>');
+    html = html.replace("</head>", () => '<script type="application/json" id="productData">' + productPayload + '</script>' + seoOverrideScript(p) + '</head>');
 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     // Cache at the edge for 30 min, serve stale for a day while revalidating —

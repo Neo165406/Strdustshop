@@ -1,0 +1,31 @@
+name: SEO agent
+
+on:
+  schedule:
+    - cron: "0 3 * * 6" # every Saturday 9:00 AM Dhaka
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        default: preview
+        options: [preview, apply, rollback]
+
+permissions:
+  contents: read
+
+jobs:
+  seo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: node scripts/seo-agent.mjs
+        env:
+          MODE: ${{ inputs.mode || 'apply' }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
+          FIREBASE_PRIVATE_KEY: ${{ secrets.FIREBASE_PRIVATE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
