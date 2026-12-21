@@ -138,7 +138,7 @@ module.exports=async(req,res)=>{
     const latest=data.products.slice(0,4);
     const featured=data.products.filter(p=>p.featured).slice(0,4);
     const featuredItems=featured.length?featured:latest;
-    html=html.replace('<div class="category-image-grid" id="categoryImageGrid"></div>','<div class="category-image-grid" id="categoryImageGrid">'+CATEGORIES.map(c=>tile(c,data.products)).join("")+'</div>');
+    html=html.replace('<div class="category-image-grid" id="categoryImageGrid"></div>','<div class="category-image-grid" id="categoryImageGrid">'+CATEGORIES.filter(c=>data.products.some(p=>p.category===c.id)).map(c=>tile(c,data.products)).join("")+'</div>');
     html=html.replace('<div class="product-grid" id="featuredGrid"></div>','<div class="product-grid" id="featuredGrid">'+featuredItems.map(card).join("")+'</div>');
     html=html.replace('<div class="product-grid" id="newGrid"></div>','<div class="product-grid" id="newGrid">'+latest.map(card).join("")+'</div>');
     html=html.replace('<div class="hero-visual" id="heroVisual">','<div class="hero-visual has-peek-carousel" id="heroVisual">'+carousel(data.slides));
