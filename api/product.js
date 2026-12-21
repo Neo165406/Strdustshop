@@ -167,7 +167,7 @@ module.exports = async (req, res) => {
   let html;
 
   try {
-    html = fs.readFileSync(templatePath, "utf8");
+    html = fs.readFileSync(templatePath, "utf8").replace("<head>", '<head>\n<base href="/">');
   } catch (err) {
     console.error("Could not read product.html template:", err);
     res.status(500).send("Template not found");
