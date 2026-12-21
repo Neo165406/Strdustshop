@@ -214,7 +214,7 @@ module.exports = async (req, res) => {
         '</span><div class="card-price-row"><span class="card-price">' + money(p.price) +
         '</span></div></div></a>';
     }).join("");
-    // Put the English category keyword first while retaining the Bengali category name.
+    // Use one concise English title; the Bengali category label remains in the H1 and page copy.
     const title = config.titleEn;
     const canonical = SITE_URL + "/category/" + category;
     const intro = config.descBn;
