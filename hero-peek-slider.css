@@ -209,3 +209,15 @@
 
 /* Admin-selected PNGs can use a subtle perspective treatment in 3D-look mode. */
 .ps-orbit-product.is-3d-image img{transform:perspective(720px) rotateY(-14deg) rotateX(7deg)!important;filter:drop-shadow(0 18px 24px rgba(0,0,0,.38))!important}
+
+
+
+/* Orbit objects: three items, shown at double size. */
+.ps-orbit-product{
+  width:clamp(172px,28vw,300px)!important;height:clamp(184px,30vw,320px)!important;padding:12px!important
+}
+@media(max-width:760px){
+  .ps-orbit-product{
+    width:clamp(140px,40vw,200px)!important;height:clamp(150px,43vw,216px)!important;padding:8px!important
+  }
+}
