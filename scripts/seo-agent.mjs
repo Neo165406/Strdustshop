@@ -6,7 +6,10 @@ import crypto from "node:crypto";
 const MODE = process.env.MODE || "preview"; // preview | apply | rollback
 const LIMIT = 20;
 const WAIT_MS = 28 * 24 * 60 * 60 * 1000;
-const MODEL = "claude-haiku-5-5";
+const MODEL = "gemini-3.5-flash";
+const GAP_MS = 15000; // stay under the free-tier per-minute limit
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function need(name) {
   const v = process.env[name];
@@ -37,19 +40,23 @@ Reply with JSON only: {"title":"...","description":"..."}
 
 Product data: ${JSON.stringify({ name: p.name, category: p.category, description: p.description || "" })}`;
 
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": need("ANTHROPIC_API_KEY"),
-      "anthropic-version": "2023-06-01",
-    },
-    body: JSON.stringify({ model: MODEL, max_tokens: 2000, messages: [{ role: "user", content: prompt }] }),
+    headers: { "content-type": "application/json", "x-goog-api-key": need("GEMINI_API_KEY") },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: "application/json" },
+    }),
   });
-  if (!res.ok) throw new Error(`API_HTTP_${res.status}: ${await res.text()}`);
+  if (!res.ok) {
+    const err = new Error(`API_HTTP_${res.status}: ${await res.text()}`);
+    err.code = res.status;
+    throw err;
+  }
 
   const data = await res.json();
-  const text = data.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+  const text = (data.candidates?.[0]?.content?.parts || []).map((x) => x.text || "").join("");
+  if (!text) throw new Error(`EMPTY_OUTPUT: ${JSON.stringify(data)}`);
   const out = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
   const title = String(out.title || "").trim();
   const description = String(out.description || "").trim();
@@ -90,8 +97,9 @@ async function main() {
   console.log(`Mode: ${MODE}, products to process: ${due.length}`);
   let failed = 0;
 
-  for (const doc of due) {
+  for (const [i, doc] of due.entries()) {
     const p = doc.data();
+    if (i > 0) await sleep(GAP_MS);
     try {
       const { title, description } = await generate(p);
       console.log(`\n${doc.id} (${p.name})\n  ${title}\n  ${description}`);
@@ -106,6 +114,7 @@ async function main() {
     } catch (err) {
       failed++;
       console.error(`FAILED ${doc.id} [${err.code ?? "no-code"}] ${err.message}`);
+      if (err.code === 429) break; // quota reached; the rest run next time
     }
   }
   if (failed) process.exitCode = 1;
