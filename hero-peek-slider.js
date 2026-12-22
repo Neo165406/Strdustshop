@@ -16,7 +16,7 @@
     const selectedIds = Array.isArray(settings.heroOrbitProductIds) ? settings.heroOrbitProductIds : [];
     const uploaded = Array.isArray(settings.heroOrbitImages) ? settings.heroOrbitImages.filter(item => item && typeof item.url === "string") : [];
     const selected = uploaded.length ? uploaded.map((item, index) => ({ id: "custom-orbit-" + index, name: "ORBIT OBJECT " + String(index + 1).padStart(2, "0"), images: [item.url], price: 0, animationImage: true, animationMode: item.mode === "3d" ? "3d" : "normal" })) : (selectedIds.length ? available.filter(p => selectedIds.includes(p.id)) : available.filter(p => p.featured).concat(available.filter(p => !p.featured)));
-    const items = selected.slice(0, 12);
+    const items = selected.slice(0, 3);
     if (!items.length) return;
 
     root.classList.add("product-showcase", "product-orbit-showcase");
@@ -232,3 +232,4 @@
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});
   else boot();
 })();
+
