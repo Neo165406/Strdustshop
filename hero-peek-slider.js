@@ -16,7 +16,11 @@
     const selectedIds = Array.isArray(settings.heroOrbitProductIds) ? settings.heroOrbitProductIds : [];
     const uploaded = Array.isArray(settings.heroOrbitImages) ? settings.heroOrbitImages.filter(item => item && typeof item.url === "string") : [];
     const selected = uploaded.length ? uploaded.map((item, index) => ({ id: "custom-orbit-" + index, name: "ORBIT OBJECT " + String(index + 1).padStart(2, "0"), images: [item.url], price: 0, animationImage: true, animationMode: item.mode === "3d" ? "3d" : "normal" })) : (selectedIds.length ? available.filter(p => selectedIds.includes(p.id)) : available.filter(p => p.featured).concat(available.filter(p => !p.featured)));
-    const items = selected.slice(0, 3);
+    // Only three objects orbit at once, but they are drawn from a larger pool
+    // and swapped out over time so the hero keeps changing.
+    const pool = selected.slice(0, 24);
+    const items = pool.slice(0, 3);
+    let poolCursor = items.length;
     if (!items.length) return;
 
     root.classList.add("product-showcase", "product-orbit-showcase");
@@ -81,14 +85,14 @@
     orbit.innerHTML = items.map((p,i) => `
       <button class="ps-orbit-product ${p.animationMode === "3d" ? "is-3d-image" : "is-normal-image"}" type="button" data-index="${i}" aria-label="View ${esc(p.name)}">
         <span class="ps-product-shadow" aria-hidden="true"></span>
-        <img src="${esc(typeof optimizedImageUrl === "function" ? optimizedImageUrl(imageOf(p),360) : imageOf(p))}" alt="${esc(p.name || "StrDust product")}" loading="lazy" decoding="async">
+        <img src="${esc(typeof optimizedImageUrl === "function" ? optimizedImageUrl(imageOf(p),640) : imageOf(p))}" alt="${esc(p.name || "StrDust product")}" loading="lazy" decoding="async">
       </button>`).join("");
 
     function positionOrbit() {
       const w = scene.clientWidth || 500;
       const h = scene.clientHeight || 500;
-      const radiusX = Math.min(w*.37,220);
-      const radiusY = Math.min(h*.34,190);
+      const radiusX = Math.min(w*.36,260);
+      const radiusY = Math.min(h*.30,170);
       const depth = Math.min(w*.24,125);
       const cy=Math.cos(rotY*Math.PI/180), sy=Math.sin(rotY*Math.PI/180);
       const cx=Math.cos(rotX*Math.PI/180), sx=Math.sin(rotX*Math.PI/180);
@@ -164,10 +168,40 @@
       stop();
       if(visible && !document.hidden && settings.heroOrbitEnabled !== false && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
         animationFrame=requestAnimationFrame(animateOrbit);
-        if(items.length>1 && settings.heroOrbitAutoAdvance !== false)timer=setInterval(()=>{show(current+1,false);},5200);
+        if(items.length>1 && settings.heroOrbitAutoAdvance !== false)timer=setInterval(()=>{show(current+1,false);rotatePool();},5200);
       }
     }
     function move(step){show(current+step);start();}
+
+    // Swap the slot that just left the front for the next unseen item from the
+    // pool (fade out, change image, fade in) so the orbit never repeats the same three.
+    function rotatePool(){
+      if(pool.length<=items.length)return;
+      const slot=(current+items.length-1)%items.length;
+      let next=null;
+      for(let tries=0;tries<pool.length;tries++){
+        const candidate=pool[poolCursor%pool.length];
+        poolCursor++;
+        if(!items.includes(candidate)){next=candidate;break;}
+      }
+      if(!next)return;
+      const button=orbit.children[slot];
+      const img=button&&button.querySelector("img");
+      if(!img)return;
+      img.style.transition="opacity .35s";
+      img.style.opacity="0";
+      setTimeout(()=>{
+        items[slot]=next;
+        const src=typeof optimizedImageUrl==="function"?optimizedImageUrl(imageOf(next),640):imageOf(next);
+        img.onload=()=>{img.style.opacity="1";};
+        img.src=src;
+        img.alt=next.name||"StrDust product";
+        button.setAttribute("aria-label","View "+(next.name||"product"));
+        button.classList.toggle("is-3d-image",next.animationMode==="3d");
+        button.classList.toggle("is-normal-image",next.animationMode!=="3d");
+        setTimeout(()=>{img.style.opacity="1";},1500);
+      },380);
+    }
 
     orbit.addEventListener("click",event=>{
       const button=event.target.closest(".ps-orbit-product");
