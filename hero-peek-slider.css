@@ -212,12 +212,14 @@
 
 
 
-/* Orbit objects: three items, shown at double size. */
+/* Orbit objects: three items at a large size (rotated from a bigger pool in JS). */
+.ps-orbit-scene{max-width:780px!important;height:clamp(460px,50vw,680px)!important}
 .ps-orbit-product{
-  width:clamp(172px,28vw,300px)!important;height:clamp(184px,30vw,320px)!important;padding:12px!important
+  width:clamp(240px,36vw,420px)!important;height:clamp(256px,38vw,440px)!important;padding:12px!important
 }
 @media(max-width:760px){
+  .ps-orbit-scene{height:clamp(380px,104vw,500px)!important}
   .ps-orbit-product{
-    width:clamp(140px,40vw,200px)!important;height:clamp(150px,43vw,216px)!important;padding:8px!important
+    width:clamp(170px,50vw,250px)!important;height:clamp(180px,53vw,265px)!important;padding:8px!important
   }
 }
