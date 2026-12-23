@@ -127,6 +127,19 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("coSubtotal").textContent = formatTaka(subtotal);
     document.getElementById("coDelivery").textContent = formatTaka(DELIVERY_FEE);
     document.getElementById("coTotal").textContent = formatTaka(subtotal + DELIVERY_FEE);
+    trackOrderEvent("InitiateCheckout");
+  }
+
+  // Meta Pixel: InitiateCheckout and Purchase
+  function trackOrderEvent(name, options) {
+    if (!window.fbq) return;
+    fbq('track', name, {
+      content_ids: cart.map(item => String(item.id).split("__")[0]),
+      content_type: "product",
+      num_items: cart.reduce((n, item) => n + item.qty, 0),
+      value: getCartTotal() + DELIVERY_FEE,
+      currency: "BDT"
+    }, options);
   }
 
   function validateField(id, isValid) {
@@ -170,6 +183,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Order could not be submitted");
       const invoiceNumber = result.invoiceNumber;
+      trackOrderEvent("Purchase", { eventID: String(invoiceNumber) });
       clearCart();
       document.getElementById("checkoutForm").classList.add("hidden");
       document.getElementById("invoiceCodeOut").textContent = invoiceNumber;

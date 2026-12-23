@@ -95,3 +95,30 @@
     initUniversalMobileMenu();
   }
 })();
+
+/* Meta Pixel (StrDust) */
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '962156473531168');
+fbq('track', 'PageView');
+
+/* Meta Pixel: AddToCart (wraps the shared cart function) */
+if (typeof window.addToCart === "function") {
+  const originalAddToCart = window.addToCart;
+  window.addToCart = function (product, qty = 1) {
+    originalAddToCart(product, qty);
+    fbq('track', 'AddToCart', {
+      content_ids: [String(product.id).split("__")[0]],
+      content_name: product.name,
+      content_type: "product",
+      value: product.price * qty,
+      currency: "BDT"
+    });
+  };
+}
