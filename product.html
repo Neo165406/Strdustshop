@@ -308,6 +308,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     updateSeoTags(p, catLabel);
 
+    // Meta Pixel: once per product, even if the page re-renders
+    if (window.fbq && window.__viewedProductId !== p.id) {
+      window.__viewedProductId = p.id;
+      fbq('track', 'ViewContent', { content_ids: [String(p.id)], content_name: p.name, content_type: "product", value: p.price, currency: "BDT" });
+    }
+
     selectedSize = null;
     selectedMlVariant = null;
 
