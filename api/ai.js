@@ -19,6 +19,8 @@ const ADMIN_UID = '7SCAqsPiImVxSo65ZxBXT9Er8HA3';
 const ADMIN_TASKS = new Set(['description', 'translate', 'review', 'manager_chat']);
 
 const HF_TOKEN = process.env.HF_TOKEN;
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const GEMINI_CHAT_MODEL = process.env.GEMINI_CHAT_MODEL || 'gemini-3.8-flash';
 const CHAT_MODEL = process.env.HF_CHAT_MODEL || 'Qwen/Qwen2.5-72B-Instruct';
 const EMBED_MODEL = process.env.HF_EMBED_MODEL || 'BAAI/bge-m3';
 const STORE_INFO = process.env.STORE_INFO || '';
@@ -125,6 +127,38 @@ function cosine(a, b) {
     nb += b[i] * b[i];
   }
   return dot / (Math.sqrt(na) * Math.sqrt(nb) || 1);
+}
+
+
+async function geminiChat(system, messages) {
+  if (!GEMINI_API_KEY) throw new ApiError('MISSING_GEMINI_API_KEY', 503, 'GEMINI_API_KEY is not configured');
+  const contents = messages.map((m) => ({
+    role: m.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: m.content }],
+  }));
+  let response;
+  try {
+    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_CHAT_MODEL)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents,
+        generationConfig: { maxOutputTokens: 900 },
+      }),
+      signal: AbortSignal.timeout(25000),
+    });
+  } catch (error) {
+    throw new ApiError('GEMINI_NETWORK_ERROR', 502, 'Gemini request failed or timed out');
+  }
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = payload.error && payload.error.message ? payload.error.message : 'Gemini API request failed';
+    throw new ApiError('GEMINI_API_ERROR', response.status, clip(message, 240));
+  }
+  const reply = (payload.candidates?.[0]?.content?.parts || []).map((part) => part.text || '').join('').trim();
+  if (!reply) throw new ApiError('GEMINI_EMPTY_REPLY', 502, 'Gemini returned no text response');
+  return reply;
 }
 
 // ---------- tasks ----------
@@ -238,8 +272,17 @@ const tasks = {
       .filter((m) => m.content.trim());
     if (!clean.length) throw new ApiError("MISSING_FIELD", 400, "A message is required");
     const system = "You are StardustShop AI Manager, an e-commerce operations and marketing planning assistant. Reply in the same language as the user (Bangla script or English). Help with sales analysis, product/catalogue planning, order workflow, SEO, customer support drafts, and Instagram content/Reel scripts. Be concise and precise. Do not claim you accessed live store data unless it is included in the conversation. Do not invent sales, stock, orders, prices, customer details, or analytics. Never request passwords, API keys, access tokens, or private customer information. IMPORTANT: this chat is advisory only. You cannot execute store changes, change prices, update/cancel orders, publish Instagram content, reply to customers, or trigger external actions. When a user requests an action, prepare a clearly labeled proposal/draft and state that it requires a separate explicit approval and a connected action workflow. Preserve existing product prices unless the user explicitly provides a new price. Store context: StardustShop, a Bangladesh e-commerce store with a dark minimalist luxury brand direction."; 
+    if (GEMINI_API_KEY) {
+      try {
+        const reply = await geminiChat(system, clean);
+        return { reply, mode: "advisory_only", provider: "gemini", model: GEMINI_CHAT_MODEL };
+      } catch (error) {
+        console.error('[api/ai] Gemini provider unavailable:', error.code || 'ERROR');
+        if (!HF_TOKEN) throw error;
+      }
+    }
     const reply = await chat([{ role: "system", content: system }, ...clean], { max_tokens: 700, temperature: 0.35 });
-    return { reply, mode: "advisory_only" };
+    return { reply, mode: "advisory_only", provider: "huggingface_fallback", model: CHAT_MODEL };
   },
 };
 
