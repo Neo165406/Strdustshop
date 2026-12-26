@@ -1,225 +1,189 @@
-/* Minimal luxury product showcase — inspired by the supplied reference video */
+/* StrDust hero — sliding product showcase (reference-video style).
+   Palette: Powder Blue / Pure White / Racing Orange. */
+
+/* ---------- Hero shell ---------- */
 .hero-editorial{
   min-height:clamp(570px,54vw,760px)!important;
-  background:#fbfaf8!important;color:#171717;border-bottom:1px solid #e9e6e0!important;
+  background:#FFFFFF!important;color:#20242B!important;border-bottom:1px solid #E5E9EA!important;
   overflow:hidden;
 }
-.hero-backdrop{background:radial-gradient(ellipse at 24% 48%,#f1eee8 0%,transparent 48%),linear-gradient(110deg,#fff,#f7f5f1)!important}
+.hero-backdrop{background:linear-gradient(135deg,#FFFFFF 0%,#F8FBFB 55%,#EAF3F2 100%)!important}
 .hero-editorial .hero-inner{
   min-height:inherit!important;max-width:1440px;margin:0 auto;
   display:block!important;padding:clamp(28px,4vw,58px) clamp(20px,5vw,76px) 34px!important;
 }
 .hero-editorial .hero-copy[hidden]{display:none!important}
-.hero-visual.product-showcase{
-  position:relative!important;inset:auto!important;width:100%!important;height:auto!important;
-  min-height:0!important;overflow:visible!important;background:transparent!important;
-  display:block!important;isolation:isolate;
-}
-.hero-visual.product-showcase::after{display:none!important}
-.hero-visual.product-showcase .ps-image{display:block!important}
-.hero-visual.product-showcase .hero-star,
-.hero-visual.product-showcase .hero-image-caption{display:none!important}
-.product-showcase-main{width:100%;max-width:1320px;margin:0 auto}
-.ps-stage{
-  display:grid;grid-template-columns:minmax(0,1.18fr) minmax(300px,.82fr);
-  align-items:center;gap:clamp(28px,6vw,100px);min-height:clamp(390px,39vw,560px);
-}
-.ps-image-wrap{height:clamp(330px,38vw,520px);display:grid;place-items:center;position:relative;overflow:hidden}
-.ps-image{
-  display:block;width:100%;height:100%;max-height:520px;object-fit:contain;mix-blend-mode:multiply;
-  opacity:1;transform:translate3d(0,0,0) scale(1);
-}
-.ps-stage.is-entering .ps-image{animation:ps-product-enter .68s cubic-bezier(.2,.75,.2,1) both}
-.ps-stage.is-entering.from-prev .ps-image{animation-name:ps-product-enter-reverse}
-@keyframes ps-product-enter{
-  from{opacity:0;transform:translate3d(64px,0,0) scale(.94)}
-  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
-}
-@keyframes ps-product-enter-reverse{
-  from{opacity:0;transform:translate3d(-64px,0,0) scale(.94)}
-  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
-}
-.ps-details{padding:24px 0;max-width:440px}
-.ps-eyebrow{font-size:10px;letter-spacing:.22em;color:#938b7e;font-weight:700}
-.ps-index{margin:38px 0 12px;color:#9a948b;font-size:11px;letter-spacing:.16em}
-.ps-name{font-size:clamp(34px,4.5vw,64px);font-weight:600;line-height:1.02;letter-spacing:-.065em;margin:0 0 18px;color:#191919}
-.ps-price{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:600;color:#24221f}
-.ps-price del{font-size:13px;color:#9b968d;font-weight:400}
-.ps-size-area{margin:30px 0 28px;min-height:32px}
-.ps-size-label{display:block;font-size:9px;letter-spacing:.16em;color:#918a80;margin-bottom:10px}
-.ps-size-options{display:flex;flex-wrap:wrap;gap:8px}
-.ps-size-chip{min-width:38px;padding:9px 12px;border:1px solid #dedbd5;color:#514d46;text-align:center;font-size:11px}
-.ps-cta{
-  display:inline-flex;align-items:center;justify-content:space-between;gap:32px;
-  min-width:190px;padding:16px 19px;background:#191919;color:#fff;text-decoration:none;
-  font-size:10px;font-weight:700;letter-spacing:.14em;transition:background .2s,transform .2s
-}
-.ps-cta:hover{background:#9a8c77;transform:translateY(-2px)}
-.ps-footer{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-top:20px;border-top:1px solid #e7e3dc}
-.ps-thumbnails{display:flex;align-items:center;gap:10px;overflow-x:auto;scrollbar-width:none;max-width:75%}
-.ps-thumbnails::-webkit-scrollbar{display:none}
-.ps-thumb{flex:0 0 64px;width:64px;height:64px;padding:4px;border:1px solid transparent;background:#f1efeb;cursor:pointer;transition:border-color .2s,background .2s}
-.ps-thumb.active{border-color:#9c8e79;background:#fff}
-.ps-thumb img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
-.ps-controls{display:flex;align-items:center;gap:10px;flex-shrink:0}
-.ps-counter{font-size:10px;letter-spacing:.14em;color:#8c857a;margin-right:8px}
-.ps-prev,.ps-next{width:38px;height:38px;border:1px solid #dcd8d0;border-radius:50%;background:transparent;color:#26231f;font-size:17px;cursor:pointer;transition:all .2s}
-.ps-prev:hover,.ps-next:hover{background:#191919;color:white;border-color:#191919}
-@media(max-width:760px){
- .hero-editorial{min-height:0!important}
- .hero-editorial .hero-inner{padding:18px 16px 22px!important}
- .ps-stage{grid-template-columns:1fr;gap:0;min-height:0}
- .ps-image-wrap{height:clamp(250px,72vw,390px);margin:0 -2px}
- .ps-image{max-height:390px}
- .ps-details{padding:14px 4px 26px;max-width:none}
- .ps-index{margin:16px 0 8px}
- .ps-name{font-size:clamp(32px,9vw,48px);margin-bottom:10px}
- .ps-price{font-size:16px}
- .ps-size-area{margin:18px 0 18px}
- .ps-cta{padding:14px 17px;min-width:170px}
- .ps-footer{padding-top:14px;gap:10px}
- .ps-thumbnails{max-width:calc(100% - 122px);gap:7px}
- .ps-thumb{flex-basis:52px;width:52px;height:52px}
- .ps-controls{gap:6px}
- .ps-counter{font-size:9px;margin-right:2px}
- .ps-prev,.ps-next{width:32px;height:32px}
-}
-@media(prefers-reduced-motion:reduce){.ps-image,.ps-cta,.ps-thumb,.ps-prev,.ps-next{transition:none!important}}
 
-/* Transparent 3D orbital product carousel */
-.hero-visual.product-orbit-showcase{background:transparent!important;overflow:visible!important}
-.product-orbit-showcase .ps-orbit-layout{
-  display:grid;grid-template-columns:minmax(0,1.08fr) minmax(280px,.92fr);
-  align-items:center;gap:clamp(24px,5vw,80px);min-height:clamp(470px,48vw,650px)
-}
-.ps-orbit-scene{
-  position:relative;width:100%;height:clamp(390px,43vw,570px);max-width:650px;margin:auto;
-  perspective:1000px;transform-style:preserve-3d;touch-action:pan-y;cursor:grab;isolation:isolate
-}
-.ps-orbit-scene.is-dragging{cursor:grabbing}
-.ps-orbit-glow{
-  position:absolute;inset:18%;border-radius:50%;
-  background:radial-gradient(circle,rgba(255,255,255,.16),rgba(255,255,255,.035) 46%,transparent 72%);
-  pointer-events:none
-}
-.ps-orbit-ring{
-  position:absolute;left:50%;top:50%;width:70%;height:70%;border:1px solid rgba(130,130,130,.18);
-  border-radius:50%;transform:translate(-50%,-50%) rotate(-24deg);pointer-events:none
-}
-.ps-ring-two{width:88%;height:54%;transform:translate(-50%,-50%) rotate(58deg);border-color:rgba(130,130,130,.12)}
-.ps-orbit-items{position:absolute;inset:0;transform-style:preserve-3d}
-.ps-orbit-product{
-  position:absolute;left:50%;top:50%;width:clamp(86px,14vw,150px);height:clamp(92px,15vw,160px);
-  display:grid;place-items:center;padding:8px;border:0;background:transparent;cursor:pointer;
-  transform-style:preserve-3d;transition:filter .25s;will-change:transform,opacity
-}
-.ps-orbit-product img{
-  display:block;width:100%;height:100%;object-fit:contain;background:transparent;
-  mix-blend-mode:multiply;filter:drop-shadow(0 12px 12px rgba(0,0,0,.13));
-  pointer-events:none;user-select:none
-}
-.ps-orbit-product.is-selected{filter:drop-shadow(0 8px 18px rgba(0,0,0,.12))}
-.ps-product-shadow{position:absolute;left:22%;right:22%;bottom:6%;height:10%;border-radius:50%;background:rgba(0,0,0,.12);filter:blur(9px);opacity:.55}
-.ps-orbit-hint{
-  position:absolute;left:50%;bottom:2%;transform:translateX(-50%);
-  color:#8c877e;font-size:9px;letter-spacing:.2em;white-space:nowrap;pointer-events:none
-}
-.product-orbit-showcase .ps-details{max-width:460px}
-.product-orbit-showcase .ps-index{margin:30px 0 12px}
-.ps-orbit-pager{display:flex;align-items:center;gap:12px;margin-top:28px}
-.ps-orbit-pager .ps-counter{margin:0 5px}
-@media(max-width:760px){
- .product-orbit-showcase .ps-orbit-layout{grid-template-columns:1fr;gap:0;min-height:0}
- .ps-orbit-scene{height:clamp(300px,88vw,410px);max-width:500px;margin:-4px auto 0}
- .ps-orbit-product{width:clamp(76px,22vw,112px);height:clamp(82px,23vw,120px);padding:5px}
- .ps-orbit-ring{width:72%;height:72%}
- .ps-ring-two{width:88%;height:54%}
- .ps-orbit-hint{bottom:0;font-size:8px}
- .product-orbit-showcase .ps-details{padding:10px 4px 20px;max-width:none}
- .product-orbit-showcase .ps-index{margin:12px 0 8px}
- .product-orbit-showcase .ps-name{font-size:clamp(30px,8.5vw,44px)}
- .product-orbit-showcase .ps-size-area{margin:16px 0}
- .ps-orbit-pager{margin-top:20px}
-}
-@media(prefers-reduced-motion:reduce){.ps-orbit-product{transition:none!important}}
+/* style.css draws a dark sphere on .hero-visual::before; it must never show here. */
+.hero-editorial .hero-visual::before{display:none!important;content:none!important;background:none!important}
 
-/* Runtime hardening: keep the hero transparent and the 3D orbit interactive. */
-.hero-visual.product-orbit-showcase{
+.hero-visual.product-slide-showcase{
   position:relative!important;inset:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
   width:100%!important;height:auto!important;min-height:0!important;overflow:visible!important;
-  display:block!important;background:transparent!important;isolation:isolate
+  display:block!important;background:transparent!important;margin:0;padding:0;
 }
-.hero-visual.product-orbit-showcase::after{display:none!important;content:none!important}
-.hero-visual.product-orbit-showcase .hero-star,
-.hero-visual.product-orbit-showcase .hero-image-caption{display:none!important}
-.ps-orbit-layout{width:100%;position:relative;z-index:2}
-.ps-orbit-scene{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.ps-orbit-items{pointer-events:none}
-.ps-orbit-product{pointer-events:auto;transition:transform .34s cubic-bezier(.2,.72,.2,1),opacity .34s,filter .25s}
-.ps-orbit-product img{background:transparent!important;border:0;outline:0;pointer-events:none}
-.ps-orbit-ring,.ps-orbit-glow,.ps-orbit-hint{user-select:none}
+.hero-visual.product-slide-showcase::after{display:none!important;content:none!important}
+.hero-visual.product-slide-showcase .hero-star,
+.hero-visual.product-slide-showcase .hero-image-caption{display:none!important}
+.product-slide-showcase [hidden]{display:none!important}
+
+/* ---------- Layout: slider left, details right ---------- */
+.ps-slide-layout{
+  width:100%;max-width:1320px;margin:0 auto;
+  display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);
+  align-items:center;gap:clamp(20px,4vw,72px);
+  min-height:clamp(470px,46vw,640px);
+}
+
+/* ---------- Slider scene ---------- */
+.ps-slide-scene{
+  --ps-w:clamp(250px,32vw,400px);
+  position:relative;width:100%;height:clamp(440px,46vw,620px);overflow:hidden;
+  touch-action:pan-y;cursor:grab;outline:none;
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+}
+.ps-slide-scene:active{cursor:grabbing}
+.ps-slide-scene:focus-visible{outline:2px solid #F45B0B;outline-offset:-2px}
+
+/* mix-blend-mode sits on the slide itself so white photo backgrounds melt into the hero. */
+.ps-slide{
+  position:absolute;left:50%;top:50%;width:var(--ps-w);aspect-ratio:1/1.04;
+  padding:0;border:0;background:transparent;font:inherit;color:inherit;cursor:pointer;
+  mix-blend-mode:multiply;pointer-events:none;opacity:0;
+  transform:translate(-50%,-50%) rotate(-10deg) scale(.25);
+  transition:transform .85s cubic-bezier(.22,.8,.18,1),opacity .6s ease,filter .6s ease;
+  will-change:transform,opacity;
+}
+.ps-slide:focus-visible{outline:2px solid #F45B0B;outline-offset:6px;border-radius:14px}
+
+.ps-slide[data-pos="0"]{
+  transform:translate(-50%,-50%) rotate(-3deg) scale(1);
+  opacity:1;filter:none;pointer-events:auto;
+}
+.ps-slide[data-pos="1"]{
+  transform:translate(8%,-86%) rotate(-7deg) scale(.5);
+  opacity:.95;filter:blur(.3px);pointer-events:auto;
+}
+.ps-slide[data-pos="2"]{
+  transform:translate(58%,-116%) rotate(-10deg) scale(.3);
+  opacity:.5;filter:blur(1.2px);pointer-events:auto;
+}
+.ps-slide[data-pos="-1"]{
+  transform:translate(-108%,-14%) rotate(-7deg) scale(.5);
+  opacity:.95;filter:blur(.3px);pointer-events:auto;
+}
+.ps-slide[data-pos="-2"]{
+  transform:translate(-158%,16%) rotate(-10deg) scale(.3);
+  opacity:.5;filter:blur(1.2px);pointer-events:auto;
+}
+.ps-slide[data-pos="far-next"]{
+  transform:translate(100%,-140%) rotate(-12deg) scale(.2);opacity:0;filter:blur(3px);
+}
+.ps-slide[data-pos="far-prev"]{
+  transform:translate(-200%,40%) rotate(-12deg) scale(.2);opacity:0;filter:blur(3px);
+}
+
+/* Floating bob + ground shadow. */
+.ps-float{position:absolute;inset:0;display:block;animation:ps-float 5s ease-in-out infinite;animation-delay:var(--d,0s)}
+.ps-float img{
+  display:block;width:100%;height:100%;object-fit:contain;background:transparent;
+  filter:drop-shadow(0 16px 16px rgba(32,36,43,.14));
+  pointer-events:none;user-select:none;-webkit-user-drag:none;
+}
+.ps-slide-shadow{
+  position:absolute;left:24%;right:24%;bottom:1%;height:6%;border-radius:50%;
+  background:rgba(32,36,43,.16);filter:blur(10px);
+  animation:ps-shadow 5s ease-in-out infinite;animation-delay:var(--d,0s);
+}
+.ps-slide[data-pos^="far"] .ps-float,
+.ps-slide[data-pos^="far"] .ps-slide-shadow{animation:none}
+@keyframes ps-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5%)}}
+@keyframes ps-shadow{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.86);opacity:.6}}
+
+/* Admin PNGs flagged "3D look" keep a perspective treatment. */
+.ps-slide.is-3d-image img{
+  transform:perspective(720px) rotateY(-14deg) rotateX(7deg);
+  filter:drop-shadow(0 18px 24px rgba(0,0,0,.3));
+}
+
+/* ---------- Details ---------- */
+.ps-details{max-width:460px;padding:12px 0}
+.ps-eyebrow{font-size:10px;letter-spacing:.22em;font-weight:700;color:#D94A05}
+.ps-index{margin:26px 0 10px;color:#68747A;font-size:11px;letter-spacing:.16em}
+.ps-name{
+  font-family:"Space Grotesk","Noto Sans Bengali",system-ui,sans-serif;
+  font-size:clamp(34px,4.6vw,68px);font-weight:700;line-height:1.05;letter-spacing:-.045em;
+  text-transform:uppercase;margin:0 0 16px;color:#20242B;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;
+}
+.ps-price{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:600;color:#20242B}
+.ps-price del{font-size:13px;color:#9b968d;font-weight:400}
+.ps-size-area{margin:24px 0 8px;min-height:20px}
+.ps-size-label{display:block;font-size:9px;letter-spacing:.16em;color:#68747A;margin-bottom:10px}
+.ps-size-options{display:flex;flex-wrap:wrap;gap:8px}
+.ps-size-chip{min-width:38px;padding:9px 12px;border:1px solid #A8C9C8;color:#20242B;text-align:center;font-size:11px;border-radius:6px}
+.ps-hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.ps-cta,.ps-shop-all{
+  display:inline-flex;align-items:center;justify-content:space-between;gap:28px;
+  padding:16px 19px;text-decoration:none;font-size:10px;font-weight:700;letter-spacing:.14em;
+  transition:background .2s,color .2s,transform .2s,border-color .2s;
+}
+.ps-cta{min-width:190px;background:#F45B0B;color:#FFFFFF}
+.ps-cta:hover{background:#D94A05;transform:translateY(-2px)}
+.ps-shop-all{border:1px solid #A8C9C8;color:#20242B;background:transparent}
+.ps-shop-all:hover{border-color:#20242B;transform:translateY(-2px)}
+
+.ps-pager{display:flex;align-items:center;gap:12px;margin-top:26px}
+.ps-counter{font-size:10px;letter-spacing:.14em;color:#68747A;margin:0 5px}
+.ps-prev,.ps-next{
+  width:38px;height:38px;border:1px solid #A8C9C8;border-radius:50%;background:transparent;
+  color:#20242B;font-size:17px;cursor:pointer;transition:all .2s;
+}
+.ps-prev:hover,.ps-next:hover{background:#F45B0B;border-color:#F45B0B;color:#FFFFFF}
+
+.ps-thumbs{
+  position:relative;display:flex;align-items:center;gap:8px;margin-top:18px;padding:4px 2px;
+  overflow-x:auto;scrollbar-width:none;
+}
+.ps-thumbs::-webkit-scrollbar{display:none}
+.ps-thumb{
+  flex:0 0 58px;width:58px;height:58px;padding:5px;border:1px solid transparent;border-radius:8px;
+  background:#F3F7F7;cursor:pointer;transition:border-color .2s,background .2s,transform .2s;
+}
+.ps-thumb:hover{transform:translateY(-2px)}
+.ps-thumb.active{border-color:#F45B0B;background:#FFFFFF}
+.ps-thumb img{display:block;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;pointer-events:none}
+.ps-thumb:focus-visible,.ps-prev:focus-visible,.ps-next:focus-visible{outline:2px solid #F45B0B;outline-offset:2px}
+
+/* Text swap when the product changes. */
+.ps-index,.ps-name,.ps-price,.ps-size-area{
+  transition:opacity .3s ease,transform .4s cubic-bezier(.22,.8,.2,1);
+}
+.ps-details.is-swapping .ps-index,
+.ps-details.is-swapping .ps-name,
+.ps-details.is-swapping .ps-price,
+.ps-details.is-swapping .ps-size-area{opacity:0;transform:translateY(14px)}
+
+/* ---------- Mobile ---------- */
 @media(max-width:760px){
-  .hero-visual.product-orbit-showcase{margin:0!important;padding:0!important}
-  .product-orbit-showcase .ps-orbit-layout{min-height:0!important}
-  .ps-orbit-scene{width:100%;touch-action:pan-y}
+  .hero-editorial{min-height:0!important}
+  .hero-editorial .hero-inner{padding:18px 16px 22px!important}
+  .ps-slide-layout{grid-template-columns:1fr;gap:0;min-height:0}
+  .ps-slide-scene{--ps-w:clamp(190px,56vw,280px);height:clamp(340px,96vw,470px);margin:0 -16px;width:calc(100% + 32px)}
+  .ps-details{padding:10px 4px 18px;max-width:none}
+  .ps-index{margin:12px 0 8px}
+  .ps-name{font-size:clamp(30px,9vw,46px)}
+  .ps-size-area{margin:16px 0 4px}
+  .ps-hero-actions{margin-top:14px}
+  .ps-cta,.ps-shop-all{padding:14px 17px}
+  .ps-cta{min-width:170px}
+  .ps-pager{margin-top:20px}
+  .ps-thumb{flex-basis:52px;width:52px;height:52px}
 }
 
-
-/* Powder Blue / Pure White / Racing Orange orbital hero refresh.
-   Explicitly remove the former charcoal sphere and retain only fine orbit lines. */
-.hero-editorial{
-  background:#FFFFFF!important;color:#20242B!important;border-color:#E5E9EA!important;
-}
-.hero-backdrop{
-  background:linear-gradient(135deg,#FFFFFF 0%,#F8FBFB 55%,#EAF3F2 100%)!important;
-}
-.ps-orbit-scene,
-.ps-orbit-scene::before,
-.ps-orbit-scene::after,
-.ps-orbit-glow{
-  background:transparent!important;
-  box-shadow:none!important;
-}
-.ps-orbit-scene::before,.ps-orbit-scene::after,.ps-orbit-glow{display:none!important;content:none!important}
-.ps-orbit-ring{border-color:rgba(168,201,200,.72)!important}
-.ps-ring-two{border-color:rgba(244,91,11,.22)!important}
-.ps-orbit-product{background:transparent!important}
-.ps-orbit-product img{mix-blend-mode:multiply;filter:drop-shadow(0 9px 14px rgba(32,36,43,.10))!important}
-.ps-orbit-product.is-selected{filter:drop-shadow(0 7px 15px rgba(244,91,11,.16))!important}
-.ps-product-shadow{background:rgba(168,201,200,.18)!important;filter:blur(10px)}
-.ps-orbit-hint{color:#68747A!important}
-.product-orbit-showcase .ps-eyebrow{color:#D94A05!important}
-.product-orbit-showcase .ps-name{color:#20242B!important}
-.product-orbit-showcase .ps-price{color:#20242B!important}
-.product-orbit-showcase .ps-cta{background:#F45B0B!important;color:#FFFFFF!important}
-.product-orbit-showcase .ps-cta:hover{background:#D94A05!important}
-.ps-orbit-pager .ps-prev,.ps-orbit-pager .ps-next{border-color:#A8C9C8!important;color:#20242B!important}
-.ps-orbit-pager .ps-prev:hover,.ps-orbit-pager .ps-next:hover{background:#F45B0B!important;border-color:#F45B0B!important;color:#FFFFFF!important}
-
-/* Remove the charcoal ball for real. It was never part of the orbit scene: it is
-   the hero's own ::before pseudo-element from style.css
-   (.hero-visual:not(.has-image)::before, a dark radial-gradient sphere, 240px on mobile).
-   The orbit root never gets .has-image, so that rule kept matching. Kill it here. */
-.hero-visual.product-orbit-showcase::before,
-.hero-visual.product-showcase::before{
-  display:none!important;content:none!important;background:none!important;
-  box-shadow:none!important;border:0!important;width:0!important;height:0!important
-}
-
-
-/* Admin-selected PNGs can use a subtle perspective treatment in 3D-look mode. */
-.ps-orbit-product.is-3d-image img{transform:perspective(720px) rotateY(-14deg) rotateX(7deg)!important;filter:drop-shadow(0 18px 24px rgba(0,0,0,.38))!important}
-
-
-
-/* Orbit objects: three items at a large size (rotated from a bigger pool in JS). */
-.ps-orbit-scene{max-width:780px!important;height:clamp(460px,50vw,680px)!important}
-.ps-orbit-product{
-  width:clamp(240px,36vw,420px)!important;height:clamp(256px,38vw,440px)!important;padding:12px!important
-}
-@media(max-width:760px){
-  .ps-orbit-scene{height:clamp(380px,104vw,500px)!important}
-  .ps-orbit-product{
-    width:clamp(170px,50vw,250px)!important;height:clamp(180px,53vw,265px)!important;padding:8px!important
-  }
+/* ---------- Reduced motion ---------- */
+@media(prefers-reduced-motion:reduce){
+  .ps-slide,.ps-cta,.ps-shop-all,.ps-thumb,.ps-prev,.ps-next,
+  .ps-index,.ps-name,.ps-price,.ps-size-area{transition:none!important}
+  .ps-float,.ps-slide-shadow{animation:none!important}
 }
