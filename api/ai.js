@@ -66,6 +66,72 @@ function getAuth() {
   return admin.auth();
 }
 
+// Read-only, privacy-minimized store context for the AI Manager.
+// Cache briefly per serverless instance to avoid repeated Firestore reads per chat turn.
+let managerContextCache = null;
+let managerContextCachedAt = 0;
+async function getManagerStoreContext() {
+  const now = Date.now();
+  if (managerContextCache && now - managerContextCachedAt < 60_000) return managerContextCache;
+  getAuth(); // initializes the existing Firebase Admin app using server-side credentials
+  const db = admin.firestore();
+  const [productsSnap, ordersSnap] = await Promise.all([
+    db.collection('products').limit(300).get(),
+    db.collection('orders').orderBy('createdAt', 'desc').limit(200).get(),
+  ]);
+  const categories = {};
+  let availableStock = 0;
+  let outOfStockProducts = 0;
+  let lowStockProducts = 0;
+  for (const doc of productsSnap.docs) {
+    const p = doc.data() || {};
+    const category = clip(p.category || 'Uncategorized', 60);
+    categories[category] = (categories[category] || 0) + 1;
+    const stock = Number(p.stock);
+    if (Number.isFinite(stock)) {
+      availableStock += Math.max(0, stock);
+      if (stock <= 0) outOfStockProducts++;
+      else if (stock <= 3) lowStockProducts++;
+    }
+  }
+  const byStatus = {};
+  let sampledOrderValue = 0;
+  let deliveredOrderValue = 0;
+  for (const doc of ordersSnap.docs) {
+    const order = doc.data() || {};
+    const status = clip(order.status || 'unknown', 40);
+    byStatus[status] = (byStatus[status] || 0) + 1;
+    const total = Number(order.total);
+    if (Number.isFinite(total) && total > 0) {
+      sampledOrderValue += total;
+      if (status.toLowerCase() === 'delivered') deliveredOrderValue += total;
+    }
+  }
+  const snapshot = {
+    generatedAt: new Date(now).toISOString(),
+    scope: 'Read-only snapshot: up to 300 products and the latest 200 orders. Order totals are sample totals, not lifetime totals.',
+    products: {
+      sampledCount: productsSnap.size,
+      mayBeTruncated: productsSnap.size === 300,
+      byCategory: categories,
+      availableStockUnits: availableStock,
+      lowStockProducts,
+      outOfStockProducts,
+    },
+    orders: {
+      sampledCount: ordersSnap.size,
+      mayBeTruncated: ordersSnap.size === 200,
+      byStatus,
+      sampledOrderValueBDT: Math.round(sampledOrderValue * 100) / 100,
+      sampledDeliveredOrderValueBDT: Math.round(deliveredOrderValue * 100) / 100,
+    },
+    privacy: 'Customer names, phone numbers, addresses, notes, and payment details are excluded.',
+  };
+  managerContextCache = snapshot;
+  managerContextCachedAt = now;
+  return snapshot;
+}
+
 async function requireAdmin(req) {
   const authorization = String(req.headers.authorization || '');
   if (!authorization.startsWith('Bearer ')) throw new ApiError('SIGN_IN_REQUIRED', 401, 'Sign-in required');
@@ -271,7 +337,13 @@ const tasks = {
       .map((m) => ({ role: m.role, content: clip(m.content, 1800) }))
       .filter((m) => m.content.trim());
     if (!clean.length) throw new ApiError("MISSING_FIELD", 400, "A message is required");
-    const system = "You are StardustShop AI Manager, an e-commerce operations and marketing planning assistant. Reply in the same language as the user (Bangla script or English). Help with sales analysis, product/catalogue planning, order workflow, SEO, customer support drafts, and Instagram content/Reel scripts. Be concise and precise. Do not claim you accessed live store data unless it is included in the conversation. Do not invent sales, stock, orders, prices, customer details, or analytics. Never request passwords, API keys, access tokens, or private customer information. IMPORTANT: this chat is advisory only. You cannot execute store changes, change prices, update/cancel orders, publish Instagram content, reply to customers, or trigger external actions. When a user requests an action, prepare a clearly labeled proposal/draft and state that it requires a separate explicit approval and a connected action workflow. Preserve existing product prices unless the user explicitly provides a new price. Store context: StardustShop, a Bangladesh e-commerce store with a dark minimalist luxury brand direction."; 
+    let storeContext = null;
+    try {
+      storeContext = await getManagerStoreContext();
+    } catch (error) {
+      console.error('[api/ai] Manager store snapshot unavailable:', error.code || error.message);
+    }
+    const system = "You are StardustShop AI Manager, an e-commerce operations and marketing planning assistant. Reply in the same language as the user (Bangla script or English). Help with sales analysis, product/catalogue planning, order workflow, SEO, customer support drafts, and Instagram content/Reel scripts. Be concise and precise. Do not claim you accessed live store data unless it is included in the conversation. Do not invent sales, stock, orders, prices, customer details, or analytics. Never request passwords, API keys, access tokens, or private customer information. IMPORTANT: this chat is advisory only. You cannot execute store changes, change prices, update/cancel orders, publish Instagram content, reply to customers, or trigger external actions. When a user requests an action, prepare a clearly labeled proposal/draft and state that it requires a separate explicit approval and a connected action workflow. Preserve existing product prices unless the user explicitly provides a new price. Store context: StardustShop, a Bangladesh e-commerce store with a dark minimalist luxury brand direction.\\n\\nLIVE STORE SNAPSHOT (read-only; use exact scope labels and never present sampled order totals as lifetime revenue): " + JSON.stringify(storeContext || { unavailable: true, message: "Live Firestore summary could not be loaded for this request." }); Reply in the same language as the user (Bangla script or English). Help with sales analysis, product/catalogue planning, order workflow, SEO, customer support drafts, and Instagram content/Reel scripts. Be concise and precise. Do not claim you accessed live store data unless it is included in the conversation. Do not invent sales, stock, orders, prices, customer details, or analytics. Never request passwords, API keys, access tokens, or private customer information. IMPORTANT: this chat is advisory only. You cannot execute store changes, change prices, update/cancel orders, publish Instagram content, reply to customers, or trigger external actions. When a user requests an action, prepare a clearly labeled proposal/draft and state that it requires a separate explicit approval and a connected action workflow. Preserve existing product prices unless the user explicitly provides a new price. Store context: StardustShop, a Bangladesh e-commerce store with a dark minimalist luxury brand direction."; 
     if (GEMINI_API_KEY) {
       try {
         const reply = await geminiChat(system, clean);
