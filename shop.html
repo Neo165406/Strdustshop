@@ -44,6 +44,8 @@
 <style>
   .shop-search{display:flex;gap:8px;max-width:480px;margin:0 0 18px}
   .shop-search input{flex:1;min-width:0;padding:12px 14px;border:1px solid var(--border,#d1d5db);border-radius:8px;background:var(--surface,#fff);color:inherit;font:inherit}
+  #pageEyebrow{display:none}
+  .load-retry{margin-top:14px}
   @media(max-width:480px){.shop-search{max-width:none}.shop-search button{white-space:nowrap}}
 </style>
 <link rel="stylesheet" href="/stardust-dark-luxury.css?v=20261219-master">
@@ -69,10 +71,10 @@
     <div class="header-actions">
       <button class="lang-toggle" id="langToggle" aria-label="Language">EN</button>
       <a href="cart.html" class="icon-btn" aria-label="কার্ট">
-        🛒
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12h11.8l2.1-8H6"/></svg>
         <span class="cart-badge" data-cart-count style="display:none;">0</span>
       </a>
-      <button class="nav-toggle" aria-label="মেনু">☰</button>
+      <button class="nav-toggle" aria-label="মেনু"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
   </div>
 </header>
@@ -83,8 +85,8 @@
   <p id="pageIntro" style="max-width:62ch;color:var(--gray-light,#6b7280);font-size:14.5px;line-height:1.6;margin:0 0 24px;"></p>
 
   <form class="shop-search" id="shopSearchForm" role="search">
-    <input id="shopSearchInput" type="search" name="q" placeholder="Search products / পণ্য খুঁজুন" aria-label="Search products">
-    <button class="btn btn-aqua" type="submit">Search</button>
+    <input id="shopSearchInput" type="search" name="q" placeholder="পণ্য খুঁজুন" data-bn-ph="পণ্য খুঁজুন" data-en-ph="Search products" aria-label="Search products">
+    <button class="btn btn-aqua" type="submit" data-bn="খুঁজুন" data-en="Search">খুঁজুন</button>
   </form>
 
   <div class="filter-bar" id="filterBar">
@@ -104,7 +106,7 @@
 <footer class="site-footer">
   <div class="container">
     <div class="footer-bottom" style="border-top:none;padding-top:0;">
-      <span data-bn="© ২০২৬ StrDust. সর্বস্বত্ব সংরক্ষিত।" data-en="© 2026 StrDust. All rights reserved.">© 2026 StrDust. সর্বস্বত্ব সংরক্ষিত।</span>
+      <span data-bn="© StrDust. সর্বস্বত্ব সংরক্ষিত।" data-en="© StrDust. All rights reserved.">© StrDust. সর্বস্বত্ব সংরক্ষিত।</span>
       <span data-bn="Cash on Delivery সারা বাংলাদেশে" data-en="Cash on Delivery all over Bangladesh">Cash on Delivery সারা বাংলাদেশে</span>
     </div>
   </div>
@@ -220,15 +222,21 @@ document.addEventListener("DOMContentLoaded", () => {
     if (grid.dataset.serverRendered === "true") grid.dataset.serverRendered = "false";
     else renderSkeletons(grid, 8);
     const emptyMsg = currentLang() === "en"
-      ? "No products in this category yet — add some from the admin panel."
-      : "এই ক্যাটাগরিতে এখনো প্রোডাক্ট যোগ হয়নি — অ্যাডমিন প্যানেল থেকে যোগ করুন।";
+      ? "New products are coming soon."
+      : "শিগগিরই নতুন প্রোডাক্ট আসছে।";
     try {
       const items = await fetchProducts({ category: activeCategory || null, sort: activeSort, max: 100, query: activeQuery });
       const noMatchMsg = currentLang() === "en" ? "Try another product name or keyword." : "অন্য পণ্যের নাম বা শব্দ দিয়ে আবার খুঁজুন।";
       renderGrid(grid, items, activeQuery ? noMatchMsg : emptyMsg);
     } catch (e) {
-      renderGrid(grid, []);
+      renderLoadError(grid);
     }
+  }
+
+  function renderLoadError(grid) {
+    const en = currentLang() === "en";
+    grid.innerHTML = `<div class="empty-state" role="alert"><h3>${en ? "Could not load products" : "প্রোডাক্ট লোড করা যায়নি"}</h3><p>${en ? "Check your internet connection and try again." : "ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"}</p><button type="button" class="btn btn-aqua load-retry">${en ? "Try again" : "আবার চেষ্টা করুন"}</button></div>`;
+    grid.querySelector(".load-retry").addEventListener("click", loadShop);
   }
 
   searchForm.addEventListener("submit", (event) => {
