@@ -3,10 +3,6 @@ name: Install AI Coding Tools
 on:
   workflow_dispatch:
 
-permissions:
-  contents: write
-  pull-requests: write
-
 concurrency:
   group: install-ai-coding-tools
   cancel-in-progress: false
@@ -16,6 +12,8 @@ jobs:
     name: Install project-local coding-agent tools
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: read
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -67,6 +65,35 @@ jobs:
             find ".agents/skills/$skill" -maxdepth 2 -type f -print
           done
 
+      - name: Package generated project skills
+        run: tar -czf ai-coding-skills.tar.gz .agents/skills
+
+      - name: Upload generated skills
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-coding-skills
+          path: ai-coding-skills.tar.gz
+          retention-days: 1
+
+  propose-install:
+    name: Open review PR for installed skills
+    needs: install
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download generated skills
+        uses: actions/download-artifact@v4
+        with:
+          name: ai-coding-skills
+
+      - name: Extract generated skills
+        run: tar -xzf ai-coding-skills.tar.gz
+
       - name: Open pull request with installed tools
         uses: peter-evans/create-pull-request@v7
         with:
@@ -77,18 +104,16 @@ jobs:
           title: "Install project-local AI coding tools"
           body: |
             ## Summary
-            Installs project-local coding-agent tools from the four reviewed upstream repositories:
+            Installs project-local coding-agent tools from:
             - DietrichGebert/ponytail
             - nutlope/hallmark
             - pbakaus/impeccable
             - Graphify-Labs/graphify
 
             ## Safety
-            - Installs agent skills and developer hooks only; no production storefront dependencies are added.
+            - Installs agent skills only; no production storefront dependencies are added.
             - Does not modify product data/prices, Firebase configuration, checkout, or Vercel deployment settings.
-            - Review the generated files before merging.
+            - Review generated skill files before merging.
+            - The job executing third-party installers has read-only repository permissions. A separate job creates this PR.
           add-paths: |
             .agents/skills/**
-            .agents/**
-            .impeccable/**
-            .github/**
