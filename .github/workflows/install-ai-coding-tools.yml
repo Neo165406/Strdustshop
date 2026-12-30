@@ -1,0 +1,119 @@
+name: Install AI Coding Tools
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: install-ai-coding-tools
+  cancel-in-progress: false
+
+jobs:
+  install:
+    name: Install project-local coding-agent tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install Ponytail skill (project-local)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/DietrichGebert/ponytail.git /tmp/ponytail
+          test -s /tmp/ponytail/skills/ponytail/SKILL.md
+          mkdir -p .agents/skills/ponytail
+          cp /tmp/ponytail/skills/ponytail/SKILL.md .agents/skills/ponytail/SKILL.md
+
+      - name: Install Hallmark skill (project-local)
+        run: npx --yes skills add nutlope/hallmark -a codex -y
+
+      - name: Install Impeccable skill and Codex hook
+        run: npx --yes impeccable install --providers=codex --scope=project
+
+      - name: Install Graphify skill (project-local)
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv tool install graphifyy
+          graphify install --project --platform codex
+
+      - name: Verify all four project-local skills
+        shell: bash
+        run: |
+          set -euo pipefail
+          for skill in ponytail hallmark impeccable graphify; do
+            test -d ".agents/skills/$skill" || {
+              echo "::error::Missing .agents/skills/$skill"
+              exit 1
+            }
+            find ".agents/skills/$skill" -maxdepth 2 -type f -print
+          done
+
+      - name: Package generated project skills
+        run: tar -czf ai-coding-skills.tar.gz .agents/skills
+
+      - name: Upload generated skills
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-coding-skills
+          path: ai-coding-skills.tar.gz
+          retention-days: 1
+
+  propose-install:
+    name: Open review PR for installed skills
+    needs: install
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download generated skills
+        uses: actions/download-artifact@v4
+        with:
+          name: ai-coding-skills
+
+      - name: Extract generated skills
+        run: tar -xzf ai-coding-skills.tar.gz
+
+      - name: Open pull request with installed tools
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/installed-ai-coding-tools
+          delete-branch: true
+          commit-message: "chore: install project-local AI coding tools"
+          title: "Install project-local AI coding tools"
+          body: |
+            ## Summary
+            Installs project-local coding-agent tools from:
+            - DietrichGebert/ponytail
+            - nutlope/hallmark
+            - pbakaus/impeccable
+            - Graphify-Labs/graphify
+
+            ## Safety
+            - Installs agent skills only; no production storefront dependencies are added.
+            - Does not modify product data/prices, Firebase configuration, checkout, or Vercel deployment settings.
+            - Review generated skill files before merging.
+            - The job executing third-party installers has read-only repository permissions. A separate job creates this PR.
+          add-paths: |
+            .agents/skills/**
