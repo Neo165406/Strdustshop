@@ -41,7 +41,7 @@ jobs:
           cp /tmp/ponytail/skills/ponytail/SKILL.md .agents/skills/ponytail/SKILL.md
 
       - name: Install Hallmark skill (project-local)
-        run: npx --yes skills add nutlope/hallmark --agent codex --yes
+        run: npx --yes skills add nutlope/hallmark -a codex -y
 
       - name: Install Impeccable skill and Codex hook
         run: npx --yes impeccable install --providers=codex --scope=project
