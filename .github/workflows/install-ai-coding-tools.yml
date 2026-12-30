@@ -57,13 +57,31 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for skill in ponytail hallmark impeccable graphify; do
-            test -d ".agents/skills/$skill" || {
-              echo "::error::Missing .agents/skills/$skill"
+          for skill in ponytail hallmark impeccable; do
+            test -s ".agents/skills/$skill/SKILL.md" || {
+              echo "::error::Missing .agents/skills/$skill/SKILL.md"
               exit 1
             }
-            find ".agents/skills/$skill" -maxdepth 2 -type f -print
           done
+
+          # Graphify's Codex installer may target the Codex-native skill directory.
+          # Accept either supported project-local location.
+          graphify_skill=""
+          for candidate in ".agents/skills/graphify/SKILL.md" ".codex/skills/graphify/SKILL.md"; do
+            if [ -s "$candidate" ]; then
+              graphify_skill="$candidate"
+              break
+            fi
+          done
+          if [ -z "$graphify_skill" ]; then
+            echo "::error::Graphify skill not found in .agents/skills or .codex/skills"
+            echo "Detected project-level files:"
+            find .agents .codex -maxdepth 5 -type f 2>/dev/null | sort || true
+            exit 1
+          fi
+          echo "Verified Graphify skill at $graphify_skill"
+          find .agents/skills -maxdepth 3 -type f -print
+          find .codex -maxdepth 4 -type f -print 2>/dev/null || true
 
       - name: Package generated project skills
         run: tar -czf ai-coding-skills.tar.gz .agents/skills
