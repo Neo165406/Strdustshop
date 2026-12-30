@@ -41,7 +41,6 @@
           <div class="ps-size-area"></div>
           <div class="ps-hero-actions">
             <a class="ps-cta" href="shop.html">VIEW PRODUCT <span aria-hidden="true">↗</span></a>
-            <a class="ps-shop-all" href="shop.html">SHOP ALL <span aria-hidden="true">→</span></a>
           </div>
           <div class="ps-orbit-pager" aria-label="Product navigation">
             <button class="ps-prev" type="button" aria-label="Previous product">←</button>
@@ -51,17 +50,6 @@
         </div>
       </div>`;
 
-
-    // Keep the primary Shop Now action and add a dedicated Shop All action
-    // in the visible hero copy while the compact orbit remains image-focused.
-    const heroActions = copy.querySelector(".hero-actions");
-    if (heroActions && !heroActions.querySelector(".ps-hero-shop-all")) {
-      const shopAll = document.createElement("a");
-      shopAll.className = "btn btn-outline ps-hero-shop-all";
-      shopAll.href = "shop.html";
-      shopAll.innerHTML = 'Shop All <span aria-hidden="true">→</span>';
-      heroActions.appendChild(shopAll);
-    }
 
     const scene = root.querySelector(".ps-orbit-scene");
     const orbit = root.querySelector(".ps-orbit-items");
