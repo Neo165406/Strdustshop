@@ -161,7 +161,7 @@ async function geminiText(messages, { max_tokens = 700, temperature = 0.4 } = {}
 async function chat(messages, options = {}) { return geminiText(messages, options); }
 
 function lexicalScore(query, text) {
-  const terms = String(query || '').toLowerCase().normalize('NFKC').match(/[\\p{L}\\p{N}]+/gu) || [];
+  const terms = String(query || '').toLowerCase().normalize('NFKC').match(/[\p{L}\p{N}]+/gu) || [];
   const haystack = String(text || '').toLowerCase().normalize('NFKC');
   if (!terms.length || !haystack) return 0;
   let score = 0;
