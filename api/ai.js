@@ -7,7 +7,7 @@ const admin = require('firebase-admin');
 const ADMIN_UID = '7SCAqsPiImVxSo65ZxBXT9Er8HA3';
 const ADMIN_TASKS = new Set(['description', 'translate', 'review', 'manager_chat']);
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_CHAT_MODEL = process.env.GEMINI_CHAT_MODEL || 'gemini-2.5-flash';
+const GEMINI_CHAT_MODEL = process.env.GEMINI_CHAT_MODEL || 'gemini-3.5-flash-lite';
 const STORE_INFO = process.env.STORE_INFO || '';
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '*';
 
