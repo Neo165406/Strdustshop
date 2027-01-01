@@ -13,7 +13,7 @@ const GEMINI_IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-i
 class ApiError extends Error {
   constructor(code, status, message) { super(message); this.code = code; this.status = status; }
 }
-function normalizePrivateKey(value) { return String(value || "").replace(/\\n/g, "\\n").trim(); }
+function normalizePrivateKey(value) { return String(value || "").replace(/\\n/g, "\n").trim(); }
 function getAuth() {
   const { FIREBASE_PROJECT_ID: projectId, FIREBASE_CLIENT_EMAIL: clientEmail, FIREBASE_PRIVATE_KEY: privateKey } = process.env;
   if (!projectId || !clientEmail || !privateKey) throw new ApiError("FIREBASE_NOT_CONFIGURED", 503, "Firebase Admin environment variables are not configured");
