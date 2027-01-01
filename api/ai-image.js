@@ -13,7 +13,7 @@ const GEMINI_IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-i
 class ApiError extends Error {
   constructor(code, status, message) { super(message); this.code = code; this.status = status; }
 }
-function normalizePrivateKey(value) { return String(value || "").replace(/\\\\n/g, "\\n").trim(); }
+function normalizePrivateKey(value) { return String(value || "").replace(/\\n/g, "\\n").trim(); }
 function getAuth() {
   const { FIREBASE_PROJECT_ID: projectId, FIREBASE_CLIENT_EMAIL: clientEmail, FIREBASE_PRIVATE_KEY: privateKey } = process.env;
   if (!projectId || !clientEmail || !privateKey) throw new ApiError("FIREBASE_NOT_CONFIGURED", 503, "Firebase Admin environment variables are not configured");
@@ -22,7 +22,7 @@ function getAuth() {
 }
 function readImage(body) {
   const raw = body && body.image;
-  const match = typeof raw === "string" && raw.match(/^data:(image\\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
+  const match = typeof raw === "string" && raw.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
   if (!match) throw new ApiError("BAD_IMAGE", 400, "A PNG, JPEG or WebP base64 data URL is required");
   const buf = Buffer.from(match[2], "base64");
   if (!buf.length || buf.length > MAX_INPUT_BYTES) throw new ApiError("IMAGE_TOO_LARGE", 413, "Image must be smaller than 7 MB");
