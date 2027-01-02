@@ -195,14 +195,23 @@ module.exports = async (req, res) => {
     const db = getFirestore();
     const snap = await db.collection("products")
       .where("category", "==", category)
-      .select("name", "category", "images", "price", "stock")
+      .select("name", "category", "images", "price", "originalPrice", "stock", "createdAt")
       .get();
     const matchingDocs = snap.docs;
     if (!matchingDocs.length) {
       res.setHeader("X-Robots-Tag", "noindex, follow");
       return res.status(404).send("This category currently has no products.");
     }
-    const products = matchingDocs.map(doc => ({ id: doc.id, ...doc.data() }));
+    const products = matchingDocs.map(doc => {
+      const data = doc.data() || {};
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: data.createdAt && typeof data.createdAt.seconds === "number"
+          ? { seconds: data.createdAt.seconds }
+          : null
+      };
+    });
     const cards = products.map(p => {
       const image = p.images && p.images[0] ? '<img src="' + escapeHtml(optimizedImageUrl(p.images[0], 480)) + '"' + (optimizedImageSrcSet(p.images[0]) ? ' srcset="' + escapeHtml(optimizedImageSrcSet(p.images[0])) + '" sizes="(max-width: 640px) 50vw, 25vw"' : "") + ' alt="' + escapeHtml(p.name + " - " + config.bn) + '" width="480" height="480" loading="lazy" decoding="async">' : "";
       const url = SITE_URL + "/product/" + encodeURIComponent(p.id) + (slugify(p.name) ? "/" + encodeURIComponent(slugify(p.name)) : "");
@@ -254,7 +263,11 @@ module.exports = async (req, res) => {
         }
       ]
     };
-    html = html.replace("</head>", '<script type="application/ld+json">' + JSON.stringify(schema).replace(/</g, "\\u003c") + '</script><script>window.__STRDUST_CATEGORY__=' + JSON.stringify(category) + ';</script></head>');
+    const categoryProductsJson = JSON.stringify(products)
+      .replace(/</g, "\\u003c")
+      .replace(/>/g, "\\u003e")
+      .replace(/&/g, "\\u0026");
+    html = html.replace("</head>", '<script type="application/ld+json">' + JSON.stringify(schema).replace(/</g, "\\u003c") + '</script><script>window.__STRDUST_CATEGORY__=' + JSON.stringify(category) + ';window.__STRDUST_CATEGORY_PRODUCTS__=' + categoryProductsJson + ';</script></head>');
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=120");
     return res.status(200).send(html);

@@ -13,8 +13,9 @@ const firebaseConfig = {
 };
 
 firebase.initializeApp(firebaseConfig);
-const db = firebase.firestore();
-const auth = firebase.auth();
+// Public storefront pages may omit Firebase Auth; auth-only admin pages may omit Firestore.
+const db = typeof firebase.firestore === "function" ? firebase.firestore() : null;
+const auth = typeof firebase.auth === "function" ? firebase.auth() : null;
 
 /* Image hosting keys are server-side only: Vercel IMGBB_API_KEY. */
 /* The categories StrDust sells. Adding a new one later? Add it here —
