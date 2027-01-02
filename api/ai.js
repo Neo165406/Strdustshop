@@ -1,33 +1,15 @@
-// api/ai.js  —  Vercel serverless function (Node 18+)
-// Hugging Face diye store er AI kaj: description, chat, translate, review, search
-//
-// Access:
-//   chat, search                      -> public (rate limited)
-//   description, translate, review    -> admin only (Authorization: Bearer <Firebase ID token of admin>)
-//
-// Vercel Environment Variables:
-//   FIREBASE_PROJECT_ID / FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY  (already set for api/upload-image.js)
-//   HF_TOKEN         (required)  huggingface.co/settings/tokens theke "Make calls to Inference Providers" permission soho token
-//   HF_CHAT_MODEL    (optional)  default: Qwen/Qwen2.5-72B-Instruct
-//   HF_EMBED_MODEL   (optional)  default: BAAI/bge-m3
-//   STORE_INFO       (optional)  chatbot er jonno store er info (delivery, return, payment, contact)
-//   ALLOWED_ORIGIN   (optional)  jemon https://yourstore.vercel.app  (default: *)
+// api/ai.js — Vercel serverless function (Gemini-only AI services)
+// Access: chat/search public (rate limited); admin tasks require Firebase ID token.
+// Server-side environment: GEMINI_API_KEY, optional GEMINI_CHAT_MODEL, Firebase Admin vars,
+// optional STORE_INFO and ALLOWED_ORIGIN. No third-party inference fallback is used.
 
 const admin = require('firebase-admin');
-
 const ADMIN_UID = '7SCAqsPiImVxSo65ZxBXT9Er8HA3';
 const ADMIN_TASKS = new Set(['description', 'translate', 'review', 'manager_chat']);
-
-const HF_TOKEN = process.env.HF_TOKEN;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_CHAT_MODEL = process.env.GEMINI_CHAT_MODEL || 'gemini-3.8-flash';
-const CHAT_MODEL = process.env.HF_CHAT_MODEL || 'Qwen/Qwen2.5-72B-Instruct';
-const EMBED_MODEL = process.env.HF_EMBED_MODEL || 'BAAI/bge-m3';
+const GEMINI_CHAT_MODEL = process.env.GEMINI_CHAT_MODEL || 'gemini-3.5-flash-lite';
 const STORE_INFO = process.env.STORE_INFO || '';
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '*';
-
-const CHAT_URL = 'https://router.huggingface.co/v1/chat/completions';
-const EMBED_URL = `https://router.huggingface.co/hf-inference/models/${EMBED_MODEL}/pipeline/feature-extraction`;
 
 // ---------- simple in-memory rate limit (best effort, per IP) ----------
 const hits = new Map();
@@ -66,6 +48,72 @@ function getAuth() {
   return admin.auth();
 }
 
+// Read-only, privacy-minimized store context for the AI Manager.
+// Cache briefly per serverless instance to avoid repeated Firestore reads per chat turn.
+let managerContextCache = null;
+let managerContextCachedAt = 0;
+async function getManagerStoreContext() {
+  const now = Date.now();
+  if (managerContextCache && now - managerContextCachedAt < 60_000) return managerContextCache;
+  getAuth(); // initializes the existing Firebase Admin app using server-side credentials
+  const db = admin.firestore();
+  const [productsSnap, ordersSnap] = await Promise.all([
+    db.collection('products').limit(300).get(),
+    db.collection('orders').orderBy('createdAt', 'desc').limit(200).get(),
+  ]);
+  const categories = {};
+  let availableStock = 0;
+  let outOfStockProducts = 0;
+  let lowStockProducts = 0;
+  for (const doc of productsSnap.docs) {
+    const p = doc.data() || {};
+    const category = clip(p.category || 'Uncategorized', 60);
+    categories[category] = (categories[category] || 0) + 1;
+    const stock = Number(p.stock);
+    if (Number.isFinite(stock)) {
+      availableStock += Math.max(0, stock);
+      if (stock <= 0) outOfStockProducts++;
+      else if (stock <= 3) lowStockProducts++;
+    }
+  }
+  const byStatus = {};
+  let sampledOrderValue = 0;
+  let deliveredOrderValue = 0;
+  for (const doc of ordersSnap.docs) {
+    const order = doc.data() || {};
+    const status = clip(order.status || 'unknown', 40);
+    byStatus[status] = (byStatus[status] || 0) + 1;
+    const total = Number(order.total);
+    if (Number.isFinite(total) && total > 0) {
+      sampledOrderValue += total;
+      if (status.toLowerCase() === 'delivered') deliveredOrderValue += total;
+    }
+  }
+  const snapshot = {
+    generatedAt: new Date(now).toISOString(),
+    scope: 'Read-only snapshot: up to 300 products and the latest 200 orders. Order totals are sample totals, not lifetime totals.',
+    products: {
+      sampledCount: productsSnap.size,
+      mayBeTruncated: productsSnap.size === 300,
+      byCategory: categories,
+      availableStockUnits: availableStock,
+      lowStockProducts,
+      outOfStockProducts,
+    },
+    orders: {
+      sampledCount: ordersSnap.size,
+      mayBeTruncated: ordersSnap.size === 200,
+      byStatus,
+      sampledOrderValueBDT: Math.round(sampledOrderValue * 100) / 100,
+      sampledDeliveredOrderValueBDT: Math.round(deliveredOrderValue * 100) / 100,
+    },
+    privacy: 'Customer names, phone numbers, addresses, notes, and payment details are excluded.',
+  };
+  managerContextCache = snapshot;
+  managerContextCachedAt = now;
+  return snapshot;
+}
+
 async function requireAdmin(req) {
   const authorization = String(req.headers.authorization || '');
   if (!authorization.startsWith('Bearer ')) throw new ApiError('SIGN_IN_REQUIRED', 401, 'Sign-in required');
@@ -80,85 +128,51 @@ async function requireAdmin(req) {
   if (!allowedAdminUids.has(decoded.uid)) throw new ApiError('ADMIN_REQUIRED', 403, 'Admin access required');
 }
 
-async function hfFetch(url, body) {
-  if (!HF_TOKEN) throw new ApiError('MISSING_HF_TOKEN', 500, 'HF_TOKEN environment variable is not set');
-  let res;
-  try {
-    res = await fetch(url, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${HF_TOKEN}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-  } catch (e) {
-    throw new ApiError('HF_NETWORK_ERROR', 502, e.message);
-  }
-  const text = await res.text();
-  if (!res.ok) {
-    // exact HF error ta pass kora hocche, jate debug kora jay
-    throw new ApiError('HF_API_ERROR', res.status, text.slice(0, 500));
-  }
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new ApiError('HF_BAD_JSON', 502, text.slice(0, 300));
-  }
-}
-
-async function chat(messages, { max_tokens = 600, temperature = 0.6 } = {}) {
-  const data = await hfFetch(CHAT_URL, { model: CHAT_MODEL, messages, max_tokens, temperature });
-  const out = data && data.choices && data.choices[0] && data.choices[0].message;
-  if (!out || !out.content) throw new ApiError('HF_EMPTY_REPLY', 502, JSON.stringify(data).slice(0, 300));
-  return out.content.trim();
-}
-
-async function embed(texts) {
-  const data = await hfFetch(EMBED_URL, { inputs: texts });
-  if (!Array.isArray(data) || !Array.isArray(data[0])) {
-    throw new ApiError('HF_BAD_EMBEDDING', 502, JSON.stringify(data).slice(0, 300));
-  }
-  return data;
-}
-
-function cosine(a, b) {
-  let dot = 0, na = 0, nb = 0;
-  for (let i = 0; i < a.length; i++) {
-    dot += a[i] * b[i];
-    na += a[i] * a[i];
-    nb += b[i] * b[i];
-  }
-  return dot / (Math.sqrt(na) * Math.sqrt(nb) || 1);
-}
-
-
-async function geminiChat(system, messages) {
-  if (!GEMINI_API_KEY) throw new ApiError('MISSING_GEMINI_API_KEY', 503, 'GEMINI_API_KEY is not configured');
-  const contents = messages.map((m) => ({
-    role: m.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: m.content }],
+async function geminiText(messages, { max_tokens = 700, temperature = 0.4 } = {}) {
+  if (!GEMINI_API_KEY) throw new ApiError('MISSING_GEMINI_API_KEY', 503, 'GEMINI_API_KEY is not configured in Vercel');
+  const input = Array.isArray(messages) ? messages : [];
+  const systemText = input.filter((m) => m && m.role === 'system').map((m) => clip(m.content, 5000)).join('\n\n');
+  const contents = input.filter((m) => m && (m.role === 'user' || m.role === 'assistant')).map((m) => ({
+    role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: clip(m.content, 4000) }],
   }));
+  if (!contents.length) throw new ApiError('MISSING_FIELD', 400, 'At least one user message is required');
   let response;
   try {
-    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_CHAT_MODEL)}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents,
-        generationConfig: { maxOutputTokens: 900 },
-      }),
+    response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(GEMINI_CHAT_MODEL) + ':generateContent', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+      body: JSON.stringify({ ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}), contents,
+        generationConfig: { maxOutputTokens: max_tokens, temperature } }),
       signal: AbortSignal.timeout(25000),
     });
   } catch (error) {
-    throw new ApiError('GEMINI_NETWORK_ERROR', 502, 'Gemini request failed or timed out');
+    const cause = error && (error.cause?.code || error.code || error.name) || 'fetch_failed';
+    throw new ApiError('GEMINI_NETWORK_ERROR', 502, 'Gemini network request failed (' + clip(cause, 80) + ')');
   }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message = payload.error && payload.error.message ? payload.error.message : 'Gemini API request failed';
-    throw new ApiError('GEMINI_API_ERROR', response.status, clip(message, 240));
+    const message = payload.error?.message || 'Gemini API request failed';
+    throw new ApiError('GEMINI_API_ERROR', response.status, clip(message, 300));
   }
   const reply = (payload.candidates?.[0]?.content?.parts || []).map((part) => part.text || '').join('').trim();
   if (!reply) throw new ApiError('GEMINI_EMPTY_REPLY', 502, 'Gemini returned no text response');
   return reply;
+}
+
+async function chat(messages, options = {}) { return geminiText(messages, options); }
+
+function lexicalScore(query, text) {
+  const terms = String(query || '').toLowerCase().normalize('NFKC').match(/[\p{L}\p{N}]+/gu) || [];
+  const haystack = String(text || '').toLowerCase().normalize('NFKC');
+  if (!terms.length || !haystack) return 0;
+  let score = 0;
+  for (const term of new Set(terms)) {
+    if (haystack.includes(term)) score += term.length > 3 ? 1.5 : 1;
+  }
+  return Math.min(1, score / Math.max(2, terms.length * 1.5));
+}
+
+async function geminiChat(system, messages) {
+  return geminiText([{ role: 'system', content: system }, ...messages], { max_tokens: 900, temperature: 0.35 });
 }
 
 // ---------- tasks ----------
@@ -253,13 +267,9 @@ const tasks = {
     const products = (Array.isArray(b.products) ? b.products : []).slice(0, 100);
     if (!query) throw new ApiError('MISSING_FIELD', 400, '"query" is required');
     if (!products.length) throw new ApiError('MISSING_FIELD', 400, '"products" array is required');
-    const vectors = await embed([query, ...products.map((p) => clip(p.text, 400))]);
-    const q = vectors[0];
-    const ranked = products
-      .map((p, i) => ({ id: p.id, score: cosine(q, vectors[i + 1]) }))
-      .sort((a, c) => c.score - a.score)
-      .slice(0, 10);
-    return { results: ranked };
+    const ranked = products.map((p) => ({ id: p.id, score: lexicalScore(query, clip(p.text, 400)) }))
+      .filter((p) => p.score > 0).sort((a, c) => c.score - a.score).slice(0, 10);
+    return { results: ranked, mode: 'keyword' };
   },
 
   // Admin-only planning assistant. It cannot execute tools or publish content.
@@ -271,18 +281,15 @@ const tasks = {
       .map((m) => ({ role: m.role, content: clip(m.content, 1800) }))
       .filter((m) => m.content.trim());
     if (!clean.length) throw new ApiError("MISSING_FIELD", 400, "A message is required");
-    const system = "You are StardustShop AI Manager, an e-commerce operations and marketing planning assistant. Reply in the same language as the user (Bangla script or English). Help with sales analysis, product/catalogue planning, order workflow, SEO, customer support drafts, and Instagram content/Reel scripts. Be concise and precise. Do not claim you accessed live store data unless it is included in the conversation. Do not invent sales, stock, orders, prices, customer details, or analytics. Never request passwords, API keys, access tokens, or private customer information. IMPORTANT: this chat is advisory only. You cannot execute store changes, change prices, update/cancel orders, publish Instagram content, reply to customers, or trigger external actions. When a user requests an action, prepare a clearly labeled proposal/draft and state that it requires a separate explicit approval and a connected action workflow. Preserve existing product prices unless the user explicitly provides a new price. Store context: StardustShop, a Bangladesh e-commerce store with a dark minimalist luxury brand direction."; 
-    if (GEMINI_API_KEY) {
-      try {
-        const reply = await geminiChat(system, clean);
-        return { reply, mode: "advisory_only", provider: "gemini", model: GEMINI_CHAT_MODEL };
-      } catch (error) {
-        console.error('[api/ai] Gemini provider unavailable:', error.code || 'ERROR');
-        if (!HF_TOKEN) throw error;
-      }
+    let storeContext = null;
+    try {
+      storeContext = await getManagerStoreContext();
+    } catch (error) {
+      console.error('[api/ai] Manager store snapshot unavailable:', error.code || error.message);
     }
-    const reply = await chat([{ role: "system", content: system }, ...clean], { max_tokens: 700, temperature: 0.35 });
-    return { reply, mode: "advisory_only", provider: "huggingface_fallback", model: CHAT_MODEL };
+    const system = "You are StardustShop AI Manager, an e-commerce operations and marketing planning assistant. Reply in the same language as the user (Bangla script or English). Help with sales analysis, product/catalogue planning, order workflow, SEO, customer support drafts, and Instagram content/Reel scripts. Be concise and precise. Do not claim you accessed live store data unless it is included in the conversation. Do not invent sales, stock, orders, prices, customer details, or analytics. Never request passwords, API keys, access tokens, or private customer information. IMPORTANT: this chat is advisory only. You cannot execute store changes, change prices, update/cancel orders, publish Instagram content, reply to customers, or trigger external actions. When a user requests an action, prepare a clearly labeled proposal/draft and state that it requires a separate explicit approval and a connected action workflow. Preserve existing product prices unless the user explicitly provides a new price. Store context: StardustShop, a Bangladesh e-commerce store with a dark minimalist luxury brand direction.\\n\\nLIVE STORE SNAPSHOT (read-only; use exact scope labels and never present sampled order totals as lifetime revenue): " + JSON.stringify(storeContext || { unavailable: true, message: "Live Firestore summary could not be loaded for this request." }) 
+    const reply = await geminiChat(system, clean);
+    return { reply, mode: "advisory_only", provider: "gemini", model: GEMINI_CHAT_MODEL };
   },
 };
 
