@@ -106,6 +106,15 @@ function optimizedImageSrcSet(src) {
 const PRODUCT_LIST_CACHE_TTL = 30000;
 const productListCache = new Map();
 
+// Category landing pages already contain a server-rendered product snapshot.
+// Reuse it for the first client render instead of issuing the same Firestore query again.
+if (window.__STRDUST_CATEGORY__ && Array.isArray(window.__STRDUST_CATEGORY_PRODUCTS__)) {
+  productListCache.set(window.__STRDUST_CATEGORY__, {
+    promise: Promise.resolve(window.__STRDUST_CATEGORY_PRODUCTS__),
+    expiresAt: Date.now() + PRODUCT_LIST_CACHE_TTL
+  });
+}
+
 async function fetchProducts({ category = null, sort = "new", max = 60, query = "" } = {}) {
   if (!productListCache.has("__all__") && Array.isArray(window.__STRDUST_INITIAL_PRODUCTS__)) {
     productListCache.set("__all__", { promise: Promise.resolve(window.__STRDUST_INITIAL_PRODUCTS__), expiresAt: Date.now() + PRODUCT_LIST_CACHE_TTL });
