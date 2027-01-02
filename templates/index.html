@@ -427,5 +427,27 @@ document.addEventListener("DOMContentLoaded", () => {
 </script>
 <script defer src="hero-peek-slider.js?v=20261231-single-cta"></script>
 <script defer src="mobile-menu.js"></script>
+<script>
+(() => {
+  const prefetched = new Set();
+  const prefetchShop = (event) => {
+    const link = event.target.closest('a[href]');
+    if (!link) return;
+    const url = new URL(link.href, location.href);
+    if (url.origin !== location.origin || url.pathname !== '/shop.html') return;
+    if (navigator.connection && navigator.connection.saveData) return;
+    if (prefetched.has(url.href)) return;
+    prefetched.add(url.href);
+    const hint = document.createElement('link');
+    hint.rel = 'prefetch';
+    hint.as = 'document';
+    hint.href = url.href;
+    document.head.appendChild(hint);
+  };
+  document.addEventListener('pointerover', prefetchShop, { passive: true });
+  document.addEventListener('touchstart', prefetchShop, { passive: true });
+  document.addEventListener('focusin', prefetchShop);
+})();
+</script>
 </body>
 </html>

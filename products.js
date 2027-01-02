@@ -214,6 +214,41 @@ function renderSkeletons(container, count = 8) {
 }
 
 /* -------------------------------------------------------------------------
+   Product detail navigation prefetch
+   ------------------------------------------------------------------------- */
+
+// Warm the server-rendered product document when a shopper shows intent to
+// open a card. The actual link remains a normal anchor, so direct links,
+// open-in-new-tab, browser history, and SEO URLs keep working.
+const prefetchedProductPages = new Set();
+
+function prefetchProductDetail(anchor) {
+  if (!anchor || !anchor.matches("a.card[href^='/product/']")) return;
+  const href = anchor.getAttribute("href");
+  if (!href || prefetchedProductPages.has(href)) return;
+  if (navigator.connection && navigator.connection.saveData) return;
+
+  prefetchedProductPages.add(href);
+  const link = document.createElement("link");
+  link.rel = "prefetch";
+  link.as = "document";
+  link.href = href;
+  link.crossOrigin = "same-origin";
+  document.head.appendChild(link);
+}
+
+document.addEventListener("pointerover", event => {
+  if (event.pointerType !== "mouse") return;
+  const anchor = event.target.closest && event.target.closest("a.card[href^='/product/']");
+  if (anchor) prefetchProductDetail(anchor);
+}, { passive: true });
+
+document.addEventListener("touchstart", event => {
+  const anchor = event.target.closest && event.target.closest("a.card[href^='/product/']");
+  if (anchor) prefetchProductDetail(anchor);
+}, { passive: true });
+
+/* -------------------------------------------------------------------------
    Mobile nav toggle — shared across every storefront page
    ------------------------------------------------------------------------- */
 // Navigation is initialized by the shared mobile-menu.js on every page.
