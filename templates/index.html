@@ -432,10 +432,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const prefetched = new Set();
   const prefetchShop = (event) => {
     const link = event.target.closest('a[href]');
-    if (!link || !/^(?:https?:\\/\\/[^/]+)?\\/?shop\\.html(?:[?#]|$)/i.test(link.getAttribute('href') || '')) return;
-    if (navigator.connection && navigator.connection.saveData) return;
+    if (!link) return;
     const url = new URL(link.href, location.href);
-    if (url.origin !== location.origin || prefetched.has(url.href)) return;
+    if (url.origin !== location.origin || url.pathname !== '/shop.html') return;
+    if (navigator.connection && navigator.connection.saveData) return;
+    if (prefetched.has(url.href)) return;
     prefetched.add(url.href);
     const hint = document.createElement('link');
     hint.rel = 'prefetch';
